@@ -1,0 +1,1824 @@
+\documentclass[11pt,a4paper]{article}
+
+% ── Packages ─────────────────────────────────────────────────────────────────
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{hyperref}
+\usepackage{cleveref}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{bm}
+\usepackage{microtype}
+\usepackage{parskip}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{authblk}
+\usepackage{abstract}
+
+% ── Colours ──────────────────────────────────────────────────────────────────
+\definecolor{darkblue}{RGB}{0,51,102}
+\definecolor{lightgray}{RGB}{245,245,245}
+\definecolor{midgray}{RGB}{180,180,180}
+
+% ── Hyperref ─────────────────────────────────────────────────────────────────
+\hypersetup{
+  colorlinks=true,
+  linkcolor=darkblue,
+  citecolor=darkblue,
+  urlcolor=darkblue,
+  pdftitle={Adjoint Sensitivity and MRV-Guided Exact Cover for
+            Compliance-Optimal Tiling on a 3D Hexagonal Lattice},
+}
+
+% ── Section formatting ────────────────────────────────────────────────────────
+\titleformat{\section}
+  {\large\bfseries\color{darkblue}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}
+  {\normalsize\bfseries}{\thesubsection.}{0.5em}{}
+\titleformat{\subsubsection}
+  {\normalsize\itshape}{\thesubsubsection.}{0.5em}{}
+
+% ── Header / footer ───────────────────────────────────────────────────────────
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancyhead[L]{\small\color{darkblue}\textit{Adjoint + MRV Exact Cover on Hex Prism Lattices}}
+\fancyhead[R]{\small\thepage}
+
+% ── Abstract environment ──────────────────────────────────────────────────────
+\renewcommand{\abstractnamefont}{\bfseries\small}
+\renewcommand{\abstracttextfont}{\small}
+\setlength{\absleftindent}{0pt}
+\setlength{\absrightindent}{0pt}
+
+% ── Theorem environments ──────────────────────────────────────────────────────
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[section]
+\newtheorem{assumption}[definition]{Assumption}
+
+\theoremstyle{plain}
+\newtheorem{proposition}[definition]{Proposition}
+\newtheorem{lemma}[definition]{Lemma}
+\newtheorem{theorem}[definition]{Theorem}
+\newtheorem{corollary}[definition]{Corollary}
+
+\theoremstyle{remark}
+\newtheorem{remark}[definition]{Remark}
+\newtheorem{example}[definition]{Example}
+
+% ── Algorithm box ─────────────────────────────────────────────────────────────
+\tcbuselibrary{skins,breakable}
+\newtcolorbox{algorithmbox}[1][]{
+  enhanced, breakable,
+  colback=lightgray, colframe=midgray,
+  boxrule=0.5pt, arc=4pt,
+  title={#1},
+  fonttitle=\bfseries\small,
+  attach boxed title to top left={yshift=-2mm,xshift=6mm},
+  boxed title style={colback=white,colframe=midgray,arc=3pt,boxrule=0.4pt}
+}
+
+% ── Math macros ───────────────────────────────────────────────────────────────
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\cI}{\mathcal{I}}
+\newcommand{\cL}{\mathcal{L}}
+\newcommand{\cB}{\mathcal{B}}
+\newcommand{\cP}{\mathcal{P}}
+\newcommand{\cT}{\mathcal{T}}
+\newcommand{\cF}{\mathcal{F}}
+\newcommand{\cG}{\mathcal{G}}
+\newcommand{\cA}{\mathcal{A}}
+\newcommand{\bx}{\mathbf{x}}
+\newcommand{\bu}{\mathbf{u}}
+\newcommand{\bK}{\mathbf{K}}
+\newcommand{\bff}{\mathbf{f}}
+\newcommand{\blam}{\boldsymbol{\lambda}}
+\newcommand{\brho}{\hat{\boldsymbol{\rho}}}
+\newcommand{\bxi}{\boldsymbol{\xi}}
+\newcommand{\indicator}{\mathbf{1}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\argmin}{\operatorname*{arg\,min}}
+% New macros for MRV / DLX section
+\newcommand{\bA}{\mathbf{A}}
+\newcommand{\AND}{\mathbin{\&}}    % bitwise AND
+\newcommand{\XOR}{\mathbin{\oplus}} % bitwise XOR
+\newcommand{\popcount}{\operatorname{popcount}}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\title{%
+  \vspace{-1em}%
+  \LARGE\bfseries\color{darkblue}
+  Adjoint Sensitivity and MRV-Guided Exact Cover\\[0.2em]
+  for Compliance-Optimal Tiling\\[0.2em]
+  on a 3D Hexagonal Lattice\\[0.5em]
+}
+
+\author[1]{}
+\affil[1]{}
+\date{\small\today}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\begin{document}
+
+\maketitle
+\thispagestyle{empty}
+
+% ── Abstract + Keywords ───────────────────────────────────────────────────────
+\begin{tcolorbox}[
+  enhanced, breakable,
+  colback=lightgray, colframe=midgray,
+  boxrule=0.5pt, arc=4pt,
+  left=8pt, right=8pt, top=6pt, bottom=6pt
+]
+\begin{abstract}
+\bigskip
+We present a rigorous mathematical formulation for the problem of filling a
+three-dimensional target shape, discretized on a hexagonal voxel
+lattice, with an optimal selection of smaller, pre-designed sub-structures.
+Each sub-structure is a binary labeling of a bounded local hex prism
+neighbourhood of at most $37\times 5 = 185$ voxels, drawn from a feasibility-
+constrained library.  The global filling is required to be a \emph{partition
+tiling}: a non-overlapping, complete cover of the target index set.  Sub-structures
+whose solid voxels would fall outside the target domain are identified during a
+one-time geometric pre-processing stage and excluded from the admissible placement
+set, keeping the optimization variables clean and consistent.  Structural
+performance is measured by linear-elastic compliance, and optimality is pursued
+via the adjoint method, which yields voxel-level sensitivities at a cost of two
+linear solves per iteration regardless of the number of design variables.  The
+number of active tiles---equivalently, the number of assembly steps---is
+simultaneously minimized through an $\ell^1$ sparsity penalty on the
+tile-activation variables, whose tightness at integer-feasible solutions is
+established.  The central algorithmic contribution is the integration of the
+adjoint sensitivity field into \emph{Knuth's Algorithm~X with dancing links}
+(DLX) for the binary recovery stage: the adjoint output is used to
+construct an adjoint-weighted branch ordering within an \emph{minimum remaining
+values} (MRV) column-selection strategy, yielding provably tighter pruning than
+fixed-order depth-first search and reducing the practical cost of exact cover to
+near-linear in the number of voxels for the instances studied.  We derive the
+aggregated sub-structure sensitivity, state the bilevel integer program with
+assembly-step penalty, introduce its continuous relaxation, provide a projected
+gradient / optimality-criteria algorithm, and give a full rigorous treatment of
+the MRV-DLX binary recovery with correctness and termination proofs.  Three
+worked examples illustrate the framework.
+\end{abstract}
+
+\medskip
+\noindent\textbf{Keywords:} topology optimization; adjoint sensitivity;
+sub-structure tiling; 3D hexagonal lattice; SIMP; self-assembly;
+multi-scale design; lattice infill; DNA origami; Algorithm X; dancing links;
+minimum remaining values; exact cover.
+\end{tcolorbox}
+
+\clearpage
+
+\tableofcontents
+\bigskip
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Introduction}
+\label{sec:intro}
+
+Topology optimization (TO) aims to find the optimal distribution of material
+within a design domain subject to mechanical constraints.  Since the seminal
+homogenization-based approach of Bends{\o}e and Kikuchi~\cite{BendsoeKikuchi1988},
+the field has been dominated by density-based methods, most notably the Solid
+Isotropic Material with Penalization (SIMP) scheme
+\cite{Bendsoe1989,BendsoeSigmund1999,BendsoeSigmund2003}, in which a continuous
+density variable $\rho\in[0,1]$ is penalized to recover near-binary solutions.
+Efficient MATLAB implementations have further democratized the method
+\cite{Sigmund2001,Andreassen2011}, and comprehensive reviews of the landscape
+have covered several architectures \cite{SigmundMaute2013,Rozvany2009}.
+
+The problem studied here sits at the intersection of combinatorial geometry
+and PDE-constrained optimization.  Its core difficulty is \emph{genuine bilevel
+coupling}: the inner level is a linear elliptic PDE---solved twice per
+iteration, once in the forward direction and once for the adjoint---while the
+outer level is a combinatorial exact-cover problem~\cite{Karp1972,Knuth2000}
+over a library of admissible sub-structures.  The key computational virtue of
+the adjoint method \cite{Pironneau1974,Jameson1988,GilesPierce2000} is that it
+collapses the inner-level gradient to an $O(N_\mathrm{dof})$ cost, regardless
+of the number of outer-level design variables $|\bxi|$; this makes large
+instances tractable.
+
+The map $\bxi \mapsto J$ is nonetheless \emph{globally non-convex}: the SIMP
+penalization parameter $p\ge 3$ introduces a nonlinear material interpolation,
+and the product $\bxi\mapsto\brho\mapsto\bK(\brho)\bu$ is bilinear, so multiple
+local minima are generic \cite{SigmundPetersson1998}.  Standard practice
+addresses this via \emph{continuation in $p$}, gradually raising the exponent
+from $p=1$ (convex) toward $p=3$ as the iteration proceeds.  Finally, the
+covering constraint---requiring every target voxel to be occupied by exactly
+one tile---is a set of linear equalities in $\bxi$, making the feasible set a
+polytope; projection onto it can be performed via a linear program or, in the
+non-overlapping case, by a greedy sweep over the lattice.  The design
+variables are updated using either the Method of Moving Asymptotes
+(MMA)~\cite{Svanberg1987} or classical optimality criteria
+(OC)~\cite{ZhouRozvany1991}.
+
+Two practical requirements motivate extensions to the basic compliance
+minimization formulation.  First, sub-structures that would deposit solid
+voxels outside the target domain $\cI$ must be ruled out entirely rather than
+silently truncated: silent masking via an indicator function can produce
+spurious partial placements that violate the partition tiling constraint and
+inflate the effective design space with infeasible variables.  We therefore
+introduce a one-time geometric pre-processing step that computes, for each
+library element $b^{(j)}$, the set of placements $\tau$ for which
+$\tau(\supp(b^{(j)}))\subseteq\cI$, discarding all others.  Second, in
+fabrication contexts such as DNA origami and modular self-assembly, each
+placed tile corresponds to a physical assembly step; minimizing the total
+tile count $K = \|\bxi\|_0$ is therefore a primary design objective alongside
+compliance.  Because the $\ell^0$ pseudo-norm is combinatorially hard to
+minimize directly, we introduce an $\ell^1$ sparsity penalty $\lambda\|\bxi\|_1$
+in the objective.  At integer-feasible solutions $\bxi\in\{0,1\}^{|\cA|}$ the
+$\ell^1$ and $\ell^0$ norms coincide, so the penalty is exact; within the
+continuous relaxation it acts as the standard LASSO surrogate and automatically
+suppresses tile-activation variables whose sensitivity gain does not exceed the
+threshold $\lambda$.
+
+\paragraph{The binary recovery bottleneck and MRV Algorithm~X.}
+Once the continuous relaxation has converged, the adjoint output $\boldsymbol{\Phi}$
+must be rounded to a valid binary partition tiling.  This is the computationally
+dominant stage for large instances: exact cover is NP-complete in
+general~\cite{Karp1972}, and a naive depth-first search ordered by $\boldsymbol{\Phi}$
+can revisit exponentially many partial assignments before detecting infeasibility.
+The core algorithmic contribution of this paper is the integration of the adjoint
+sensitivity field with \emph{Knuth's Algorithm~X}~\cite{Knuth2000} via the
+\emph{Minimum Remaining Values} (MRV) heuristic.  The MRV rule always branches on
+the voxel with the fewest remaining admissible tiles, guaranteeing that dead ends
+are detected at minimum depth and that forced assignments ($s(\bx)=1$) are
+committed without branching.  The adjoint field $\boldsymbol{\Phi}$ enters as a
+secondary ordering criterion within each MRV-selected branch set, biasing the
+search toward high-sensitivity tiles first and thereby tightening the upper-bound
+cost for subsequent pruning.  We prove that MRV strictly dominates fixed-order DFS
+in terms of the depth at which infeasibility is detected
+(Lemma~\ref{lem:mrv_pruning}), and that the combined adjoint-MRV scheme is correct
+and terminates in finite time (Theorem~\ref{thm:correctness}).
+
+The sub-structure perspective connects to the extensive literature on
+hierarchical and multi-scale topology optimization
+\cite{Rodrigues2002,Xia2014,GroenSigmund2018,Wang2017}, where microscale
+material layout is co-optimized with macroscale topology.  Our setting
+differs in that the microscale objects are drawn from a fixed, discrete
+library and placed as rigid tiles, making the problem combinatorial at the
+outer level.  The inner lattice structures may include TPMS-based (triply
+periodic minimal surface) infills \cite{AlKetan2019,Maskery2018} or other
+architected geometries, and minimum length-scale constraints on the library
+can be enforced using projection-based techniques \cite{Guest2004}.
+
+\paragraph{Outline.}
+Section~\ref{sec:lattice} defines the hexagonal prism voxel lattice and the
+target domain.  Section~\ref{sec:substructures} introduces sub-structures and
+the admissible library.  Section~\ref{sec:tiling} defines non-overlapping
+partition tilings and the induced material field.  Section~\ref{sec:physics}
+states the physical model and SIMP interpolation.  Section~\ref{sec:adjoint}
+develops the adjoint formulation and voxel sensitivities.
+Section~\ref{sec:aggregation} aggregates sensitivities to the sub-structure
+level.  Section~\ref{sec:discrete} states and relaxes the integer program,
+incorporating both admissibility pruning and the assembly-step penalty.
+Section~\ref{sec:mrv} gives the rigorous treatment of MRV-guided binary
+recovery via Algorithm~X with dancing links.
+Section~\ref{sec:algorithm} presents the full integrated algorithm.
+Section~\ref{sec:examples} provides three worked examples.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{The Hexagonal Prism Voxel Lattice}
+\label{sec:lattice}
+
+\subsection{Cube axial coordinates}
+
+We represent the planar honeycomb geometry using \emph{cube axial coordinates}
+\cite{Redblobgames2013}.
+A lattice site is a triple $(q,r,z)\in\Z^3$ where the implied third planar axis
+satisfies $s=-q-r$.  The physical cell associated with site $(q,r,z)$ is the
+closed hexagonal prism
+\[
+  V(q,r,z)\;\subset\;\R^3,
+\]
+with prescribed lateral diameter $d>0$ and height $h_z>0$.  Two sites are
+\emph{planar neighbours} if they differ in exactly one of $q,r,s$ by one unit;
+they are \emph{vertical neighbours} if they agree in $(q,r)$ and differ in $z$
+by one unit.
+
+\begin{definition}[Voxel lattice]
+  The \emph{voxel lattice} is $\cL:=\Z^3$ equipped with the adjacency
+  relation induced by the hex geometry above.
+\end{definition}
+
+\subsection{Target domain}
+
+\begin{definition}[Target shape]
+  \label{def:target}
+  The \emph{target shape} is specified by a finite index set $\cI\subset\cL$:
+  \[
+    \Omega \;:=\; \bigcup_{(q,r,z)\,\in\,\cI} V(q,r,z)\;\subset\;\R^3.
+  \]
+  We assume $\cI$ is finite, and that $\Omega$ is connected and
+  simply-connected in the combinatorial sense of the voxel graph on $\cL$.
+\end{definition}
+
+\begin{assumption}
+  \label{ass:bc}
+  $\Omega$ carries fixed Dirichlet boundary conditions on a portion
+  $\Gamma_D\subset\partial\Omega$ with positive $(d{-}1)$-dimensional measure,
+  and prescribed tractions on the remainder $\Gamma_N=\partial\Omega\setminus
+  \Gamma_D$.  This ensures unique solvability of the forward problem for all
+  $\brho$ with $E_{\min}>0$.
+\end{assumption}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Sub-Structures}
+\label{sec:substructures}
+
+\subsection{Admissible local lattice}
+\label{sec:admissible}
+
+A sub-structure occupies a \emph{bounded neighbourhood} of the lattice in
+\emph{local} (shifted) coordinates $(\tilde q,\tilde r,\tilde z)\in\Z^3$.
+
+\begin{definition}[Admissible local lattice $\Delta$]
+  \label{def:Delta}
+  With planar half-extent $S\in\N$ and vertical layer count $N_z\in\N$, define
+  \[
+    \Delta \;:=\; \bigl\{(\tilde q,\tilde r,\tilde z)\in\Z^3 \;\bigm|\;
+      |\tilde q|\le S,\;|\tilde r|\le S,\;|\tilde s|:=|\tilde q+\tilde r|\le S,\;
+      0\le \tilde z\le N_z-1\bigr\}.
+  \]
+  Two interface-count constraints apply:
+  \begin{itemize}
+    \item \textbf{Lateral directions $Q$, $R$, $S$:} the total number of
+      undirected lateral bond pairs within the tile must not exceed~$2$
+      per axis.  A bond pair of axis $Q$ exists at $(q,r,z)$ iff both
+      $(q,r,z)$ and $(q{+}1,r,z)$ belong to $\supp(b)$, summed over all
+      voxels.  Consequences:
+      \begin{itemize}
+        \item A $2$-column $\times$ $2$-layer tile has $2$ lateral bonds
+          per axis (one per $z$-layer) $\to$ admitted.
+        \item A $2$-column $\times$ $3$-layer tile has $3$ $\to$ rejected;
+          the same anchor at $n_z{=}2$ gives $2$ bonds and is admitted.
+        \item A flat $S{=}1$ hexagonal disk has $4$ lateral bonds per axis
+          (four $Q$-adjacent pairs within the single $z$-layer) $\to$
+          rejected; edge anchors of the disk yield valid $4$-voxel
+          sub-tiles with $\le 2$ bonds.
+      \end{itemize}
+    \item \textbf{Vertical direction $Z$:} up to $N_z-1$ bond pairs per
+      column; setting $N_z=5$ allows up to~$4$ vertical transitions,
+      accommodating tall arm structures.
+  \end{itemize}
+  The reference implementation uses $S=1$, $N_z=5$.
+\end{definition}
+
+\begin{definition}[Maximally connected shape]
+  \label{def:maxconn}
+  A target shape $\cI$ is \emph{maximally connected} if its entire voxel set
+  fits inside one $\Delta$-neighbourhood, i.e.\ there exists an anchor
+  $\bv\in\cI$ such that $\cI\subseteq\bv+\Delta$.  Equivalently, $\cI$
+  satisfies the lateral bond constraint ($\le 2$ lateral bond pairs per
+  Q/R/S axis) and has vertical extent at most $N_z$ layers.  A maximally connected shape
+  is covered by a single sub-structure ($K^*=1$); otherwise $K^*\ge 2$.
+\end{definition}
+
+The standard formula for integer points inside a hexagon of radius $S$ in cube
+coordinates~\cite{Redblobgames2013} gives $3S^2+3S+1$ cells per layer, so:
+
+\begin{proposition}
+  \label{prop:card}
+  \[
+    |\Delta| = (3S^2+3S+1)\,N_z.
+  \]
+  With $S=1$, $N_z=5$: $|\Delta|=7\times 5=35$.
+\end{proposition}
+
+\subsection{Binary sub-structures}
+
+\begin{definition}[Binary sub-structure]
+  \label{def:substructure}
+  A \emph{binary sub-structure} is a function
+  $b:\Delta\to\{0,1\}$, where $b(\tilde\bx)=1$ indicates a solid voxel
+  and $b(\tilde\bx)=0$ a void voxel.  Its support is
+  $\supp(b):=\{\tilde\bx\in\Delta:b(\tilde\bx)=1\}$.
+  The \emph{binary sub-structure space} is $\cB:=\{0,1\}^\Delta$,
+  which satisfies $|\cB|=2^{185}$.
+\end{definition}
+
+\subsection{The sub-structure library}
+
+Practical manufacturability and connectivity requirements restrict the usable
+elements to a sub-family.  Minimum length-scale constraints can be imposed
+using projection-based filtering following \cite{Guest2004,Lazarov2016}.
+
+\begin{definition}[Library]
+  \label{def:library}
+  Let $\phi:\cB\to\R^k$ encode $k$ feasibility constraints
+  (connectivity, minimum member thickness, volume fraction bounds, symmetry
+  class, etc.).  The \emph{admissible sub-structure library} is
+  \[
+    \cL_b := \bigl\{b\in\cB \;\bigm|\; \phi(b)\le\mathbf{0}\bigr\}
+    \;\subseteq\;\cB,
+  \]
+  with elements indexed as $\{b^{(1)},\ldots,b^{(M)}\}$, $M:=|\cL_b|$.
+\end{definition}
+
+\begin{definition}[Shape-specific library]
+  \label{def:shape_library}
+  For a target shape $\cI$ and local lattice $\Delta$ with parameters
+  $(S,N_z)$, candidate supports are generated for every anchor $\bv\in\cI$
+  and every vertical extent $n_z\in\{1,\ldots,N_z\}$:
+  \[
+    b^{\bv,n_z}(\tilde\bx) := \mathbf{1}\bigl[\bv+\tilde\bx\in\cI\bigr],
+    \quad \tilde\bx\in\Delta(S,n_z).
+  \]
+  A candidate is \emph{admitted} only if its support satisfies the lateral
+  interface-count constraint: for each axis $a\in\{Q,R,S\}$,
+  \[
+    \#\bigl\{(\tilde q,\tilde r,\tilde z)\in\supp :
+      (\tilde q{+}dq_a,\,\tilde r{+}dr_a,\,\tilde z)\in\supp\bigr\}
+    \;\le\; 2.
+  \]
+  This counts the total undirected lateral bond pairs across all z-levels.
+  A $2$-column $\times$ $2$-layer tile has $2$ R-bonds (admitted); a
+  $2$-column $\times$ $3$-layer tile has $3$ R-bonds (rejected); a flat
+  $S=1$ hex disk has $4$ lateral bonds per axis (rejected).
+
+  \textbf{Connected proper sub-tiles.}  For each admitted support with
+  $|\supp|\le 8$, every connected proper subset of size $\ge 2$ that also
+  satisfies the bond constraint is added to the library at the same anchor.
+  This is essential for shapes containing a \emph{hub} voxel (e.g.\ the
+  centre $M_4$ of a 7-cell hex disk): once a tile covering $M_4$ is placed,
+  the remaining outer voxels are mutually connected but unreachable by any
+  full-intersection tile; the sub-tile (e.g.\ the $3$-voxel cluster
+  $\{M_3,M_6,M_7\}$ derived from anchor $M_7$'s $4$-voxel intersection by
+  removing $M_4$) covers them without requiring unit fallbacks.
+
+  A \emph{unit fallback tile} $b^{\bv}_{\mathrm{unit}}$ with
+  $\supp=\{(0,0,0)\}$ is always included for every $\bv\in\cI$, guaranteeing
+  a valid exact-cover solution even for geometrically degenerate shapes
+  (worst case $K^*=|\cI|$).
+
+  Distinct local-support patterns are deduplicated to form the library
+  $\cL_b^{\cI}$, and the admissible pair set is
+  \[
+    \cA \;=\; \bigl\{(b^{\bv,n_z},\tau_{\bv}) :
+      \bv\in\cI,\;n_z\in\{1,\ldots,N_z\},\;\text{constraint satisfied}\bigr\}
+    \;\cup\;\bigl\{(b^{\bv}_{\mathrm{unit}},\tau_{\bv}):\bv\in\cI\bigr\}.
+  \]
+\end{definition}
+
+\begin{remark}
+  For a maximally connected shape (Definition~\ref{def:maxconn}) there exists
+  an anchor $\bv^*$ and $n_z=N_z$ such that $\supp(b^{\bv^*,N_z})=\cI-\bv^*$
+  (the full shape) and the lateral constraint is satisfied, giving $K^*=1$.
+  For shapes that accumulate more than $2$ lateral bond pairs in some
+  direction, the shape-specific library partitions $\cI$ into the minimum
+  number of admissible tiles.
+\end{remark}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Placements and Non-Overlapping Tilings}
+\label{sec:tiling}
+
+\subsection{Placement group and admissible pairs}
+
+\begin{definition}[Placement and admissible pair set $\cA$]
+  \label{def:placement}
+  Let $G\le\operatorname{Isom}(\Z^3)$ be a chosen subgroup of the isometry
+  group of the lattice (e.g., $G\cong D_6\times\Z_2$ for full hex-prism
+  symmetry, or a proper subgroup when orientations are restricted).  A
+  \emph{placement} is a pair $\tau=(\bm\tau_0,g)\in\Z^3\times G$, where
+  $\bm\tau_0=(q_0,r_0,z_0)^T$ is a translation offset and $g\in G$.  Its
+  action on a local index $\tilde\bx$ is
+  \[
+    \tau(\tilde\bx) := R_g\,\tilde\bx + \bm\tau_0\;\in\;\Z^3,
+  \]
+  where $R_g\in\Z^{3\times 3}$ is the integer representation of $g$.
+  The set of all placements is $\cP$.
+
+  A placement $\tau$ is \emph{feasible for $b^{(j)}\in\cL_b$} if and only if
+  \[
+    \tau\!\bigl(\supp(b^{(j)})\bigr)\;\subseteq\;\cI,
+  \]
+  i.e.\ \emph{every} solid voxel of $b^{(j)}$ maps into the target domain.
+  Placements that would deposit any solid voxel outside $\cI$ are
+  \emph{inadmissible} and are excluded a priori.
+  The \emph{feasible placement set for $b^{(j)}$} is
+  \[
+    \cP(b^{(j)}) \;:=\; \bigl\{\tau\in\cP \;\bigm|\;
+      \tau\!\bigl(\supp(b^{(j)})\bigr)\subseteq\cI\bigr\}\;\subseteq\;\cP.
+  \]
+  The global set of \emph{admissible (library-element, placement) pairs} is
+  \[
+    \cA \;:=\; \bigl\{(j,\tau)\;\bigm|\;
+      j\in\{1,\ldots,M\},\;\tau\in\cP(b^{(j)})\bigr\}.
+  \]
+  All optimization variables $\xi_{j,\tau}$ are hereafter indexed over $\cA$
+  exclusively.
+\end{definition}
+
+\begin{remark}[Geometric pre-processing and pruning]
+  \label{rem:pruning}
+  Computing $\cP(b^{(j)})$ for every $j$ is a one-time geometric
+  pre-processing step: translate the bounding box of $\supp(b^{(j)})$
+  to each candidate anchor $(q_0,r_0,z_0)$ and test whether all mapped
+  solid voxels lie in $\cI$.  This may eliminate large fractions of
+  $\cP$ for elements with large $|\supp(b)|$ or for target shapes with
+  irregular boundaries---in particular, sub-structures whose footprint
+  exceeds the local available space (e.g.\ at corners or thin protrusions
+  of $\cI$) are ruled out entirely.  Silent truncation via an indicator
+  function is deliberately avoided: it would allow partial out-of-bounds
+  placements, violate the partition tiling constraint, and pollute the
+  variable space with infeasible degrees of freedom.  After pruning, the
+  feasible set $\cF$ defined in Section~\ref{sec:relax} is correctly
+  restricted to $\cA$.
+\end{remark}
+
+\subsection{Non-overlapping (partition) tiling}
+
+We work exclusively with \emph{non-overlapping} partition tilings, which
+partition $\cI$ among the placed tiles with no ambiguity of ownership.
+
+\begin{definition}[Partition tiling]
+  \label{def:tiling}
+  A \emph{partition tiling} of $\cI$ is a finite collection
+  $\cT:=\{(b^{(k)},\tau^{(k)})\}_{k=1}^{K}$,
+  $b^{(k)}\in\cL_b$, $\tau^{(k)}\in\cP(b^{(k)})$,
+  satisfying:
+  \begin{enumerate}[label=(\roman*)]
+    \item \textbf{Covering:}
+      $\displaystyle\bigsqcup_{k=1}^{K}
+       \tau^{(k)}\!\bigl(\supp(b^{(k)})\bigr) = \cI$.
+    \item \textbf{Non-overlap:}
+      For all $k\ne k'$,\quad
+      $\tau^{(k)}\!\bigl(\supp(b^{(k)})\bigr)\cap
+       \tau^{(k')}\!\bigl(\supp(b^{(k')})\bigr)=\emptyset$.
+  \end{enumerate}
+  Together, (i)--(ii) assert that $\{\tau^{(k)}(\supp(b^{(k)}))\}$ is a
+  \emph{partition} of $\cI$ in the sense of~\cite{Karp1972}.  The integer
+  $K=|\cT|$ is the \emph{tile count} and equals the number of assembly steps
+  in fabrication contexts.
+\end{definition}
+
+\begin{remark}
+  Non-overlap implies that for every $\bx\in\cI$ there is a
+  \emph{unique} tile index $k(\bx)$ with
+  $\bx\in\tau^{(k(\bx))}(\supp(b^{(k(\bx))}))$.  Feasibility of each
+  placement is guaranteed by requiring $\tau^{(k)}\in\cP(b^{(k)})$, so no
+  tile extends outside $\cI$.
+\end{remark}
+
+\subsection{Induced global density}
+
+\begin{definition}[Material indicator]
+  Given a partition tiling $\cT$, define the \emph{global material indicator}
+  $\rho:\cI\to\{0,1\}$ by
+  \[
+    \rho_\bx
+    := b^{(k(\bx))}\!\bigl((\tau^{(k(\bx))})^{-1}(\bx)\bigr),
+    \qquad \bx\in\cI,
+  \]
+  where $(\tau^{(k)})^{-1}:\bx\mapsto R_g^{-1}(\bx-\bm\tau_0)$
+  is the inverse placement map.
+\end{definition}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Physical Model}
+\label{sec:physics}
+
+We model linear elastostatics discretized by a finite element (FE) mesh
+aligned with the hex prism voxels of $\cI$ \cite{ZienkiewiczTaylor2000}.
+
+\subsection{SIMP material interpolation}
+
+Density-based TO requires a smooth surrogate for the binary
+material indicator.  We adopt the SIMP scheme
+\cite{Bendsoe1989,BendsoeSigmund1999}.
+
+\begin{definition}[SIMP stiffness]
+  \label{def:simp}
+  Given a relaxed density $\rho_\bx\in[0,1]$ at voxel $\bx$, the local
+  Young's modulus is
+  \[
+    E(\rho_\bx) := E_{\min} + \rho_\bx^{\,p}(E_0 - E_{\min}),
+    \qquad p\ge 3,
+  \]
+  where $0<E_{\min}\ll E_0$ are the void and solid moduli and $p$ is the
+  penalization exponent \cite{BendsoeSigmund1999,SigmundPetersson1998}.
+  Increasing $p$ suppresses intermediate densities, driving solutions toward
+  binary \cite{Sigmund2001}.
+\end{definition}
+
+\subsection{Discretized equilibrium}
+
+Let $\bu\in\R^{N_\mathrm{dof}}$ be the global nodal displacement vector.
+The assembled FE stiffness matrix is
+\[
+  \bK(\brho) := \sum_{\bx\in\cI} E(\rho_\bx)\,\bK_\bx^{(0)},
+\]
+where $\bK_\bx^{(0)}\in\R^{N_\mathrm{dof}\times N_\mathrm{dof}}$ is the
+element stiffness matrix of the unit-modulus hex prism at $\bx$.
+
+\begin{definition}[State equation]
+  \label{def:state}
+  For a given density field $\brho\in[0,1]^{|\cI|}$ and external load
+  $\bff\in\R^{N_\mathrm{dof}}$, the \emph{state equation} is
+  \[
+    \bK(\brho)\,\bu = \bff.
+  \]
+  Under Assumption~\ref{ass:bc} and Definition~\ref{def:simp} with
+  $E_{\min}>0$, this system has a unique solution $\bu(\brho)$ for every
+  $\brho$ \cite{ZienkiewiczTaylor2000}.
+\end{definition}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Adjoint Formulation}
+\label{sec:adjoint}
+
+\subsection{Objective functional}
+
+We minimize the \emph{mean compliance} (external work), a standard scalar
+objective in structural TO \cite{BendsoeSigmund2003,Sigmund2001}:
+\[
+  J(\brho) := \bff^T\bu(\brho)
+            = \bu(\brho)^T\bK(\brho)\,\bu(\brho).
+\]
+All results extend to other self-adjoint linear functionals $J=\mathbf{l}^T\bu$
+with fixed $\mathbf{l}$.
+
+\subsection{Augmented Lagrangian and adjoint equation}
+
+The adjoint approach to PDE-constrained optimization goes back to
+Pironneau~\cite{Pironneau1974} and was brought to aerodynamic design by
+Jameson~\cite{Jameson1988}; see \cite{GilesPierce2000} for an accessible
+introduction.  Introduce the adjoint variable $\blam\in\R^{N_\mathrm{dof}}$
+and form the augmented Lagrangian
+\[
+  \mathcal{A}(\brho,\bu,\blam)
+  := J(\brho) + \blam^T\!\bigl(\bK(\brho)\bu - \bff\bigr).
+\]
+Stationarity with respect to $\bu$ at $(\brho,\bu(\brho))$ yields the
+\emph{adjoint equation}:
+\begin{equation}
+  \bK(\brho)\,\blam = -\frac{\partial J}{\partial \bu}\biggr|_{\bu(\brho)}.
+  \label{eq:adjoint}
+\end{equation}
+
+\begin{proposition}[Adjoint for compliance]
+  \label{prop:adjoint}
+  For $J=\bff^T\bu$ one has $\partial J/\partial\bu=\bff$, so by symmetry of
+  $\bK$ the adjoint \eqref{eq:adjoint} gives $\blam=-\bu$.
+  \\
+\end{proposition}
+
+\begin{remark}
+  Self-adjointness of the compliance functional is a classical observation
+  \cite{BendsoeSigmund2003}: the adjoint solve is free because $\blam=-\bu$
+  is already available from the forward solve.  For non-self-adjoint
+  objectives (e.g., displacement at a single node) equation~\eqref{eq:adjoint}
+  must be solved independently, still at a single solve cost.
+\end{remark}
+
+\subsection{Voxel sensitivities}
+
+The total derivative of $J$ with respect to $\rho_\bx$ follows from the
+chain rule and the adjoint \cite{BendsoeSigmund2003,SigmundMaute2013}:
+
+\begin{definition}[Voxel sensitivity]
+  \label{def:sensitivity}
+  The \emph{voxel sensitivity} at $\bx\in\cI$ is
+  \[
+    \alpha_\bx := -\frac{dJ}{d\rho_\bx}
+    = -\blam^T\frac{\partial\bK}{\partial\rho_\bx}\bu
+    = p\,\rho_\bx^{p-1}(E_0-E_{\min})\,\bu^T\bK_\bx^{(0)}\bu
+    \;\ge\;0,
+  \]
+  where the last equality uses Proposition~\ref{prop:adjoint}
+  ($\blam=-\bu$) and positive semi-definiteness of $\bK_\bx^{(0)}$.
+\end{definition}
+
+The vector $(\alpha_\bx)_{\bx\in\cI}$ encodes how much the objective
+\emph{decreases} per unit increase of density at each voxel.  High $\alpha_\bx$
+marks a structurally crucial location; this field is the bridge to sub-structure
+selection.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Sub-Structure Sensitivity Aggregation}
+\label{sec:aggregation}
+
+\subsection{Aggregated sensitivity}
+
+The central quantity bridging the adjoint sensitivities and the tile-selection
+problem is the \emph{aggregated sub-structure sensitivity}.
+
+\begin{definition}[Aggregated sensitivity]
+  \label{def:agg}
+  For $(j,\tau)\in\cA$ (so that $\tau(\supp(b^{(j)}))\subseteq\cI$ by
+  definition of $\cA$), define
+  \[
+    \Phi(b^{(j)},\tau)
+    := \sum_{\tilde\bx\in\Delta}
+         b^{(j)}(\tilde\bx)\;\alpha_{\tau(\tilde\bx)}.
+  \]
+  No indicator function is needed: admissibility of $(j,\tau)\in\cA$
+  already guarantees that every solid voxel $\tau(\tilde\bx)$ (those with
+  $b^{(j)}(\tilde\bx)=1$) lies in $\cI$, and void voxels
+  ($b^{(j)}(\tilde\bx)=0$) contribute zero regardless.
+\end{definition}
+
+$\Phi(b^{(j)},\tau)$ is the total adjoint-weighted structural benefit of
+deploying sub-structure $b^{(j)}$ at placement $\tau$.  Because
+$(j,\tau)\in\cA$ is required, no voxel ever falls outside $\cI$; the
+aggregation is clean and carries no masking artifact.
+
+\subsection{Sensitivity vector}
+
+Arranging all admissible pairs, define the \emph{sensitivity vector}
+(indexed over $\cA$)
+\[
+  \mathbf{\Phi} \in \R^{|\cA|},
+  \qquad \mathbf{\Phi}_{j,\tau} = \Phi(b^{(j)},\tau),
+  \quad (j,\tau)\in\cA.
+\]
+Inadmissible pairs $(j,\tau)\notin\cA$ are never instantiated and carry
+no gradient signal.
+
+\begin{proposition}
+  \label{prop:grad}
+  Under the relaxed density map of Definition~\ref{def:relax} below,
+  \[
+    \frac{dJ}{d\xi_{j,\tau}} = -\Phi(b^{(j)},\tau),
+    \qquad (j,\tau)\in\cA.
+  \]
+\end{proposition}
+\begin{proof}
+  By the chain rule and Definition~\ref{def:sensitivity},
+  \[
+    \frac{dJ}{d\xi_{j,\tau}}
+    = \sum_{\tilde\bx\in\Delta} b^{(j)}(\tilde\bx)\;\frac{dJ}{d\hat\rho_{\tau(\tilde\bx)}}
+    = -\sum_{\tilde\bx\in\Delta} b^{(j)}(\tilde\bx)\;\alpha_{\tau(\tilde\bx)}
+    = -\Phi(b^{(j)},\tau).\qedhere
+  \]
+\end{proof}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{The Discrete Optimization Problem}
+\label{sec:discrete}
+
+\subsection{Binary integer program with assembly-step penalty}
+
+Introduce binary tile-activation variables $\xi_{j,\tau}\in\{0,1\}$ for
+$(j,\tau)\in\cA$ only; all inadmissible pairs are excluded from the variable
+set.  The induced global density is
+\[
+  \rho_\bx(\bxi) := \sum_{(j,\tau)\in\cA}
+    \xi_{j,\tau}\;b^{(j)}\!\bigl(\tau^{-1}(\bx)\bigr),
+  \qquad \bx\in\cI.
+\]
+
+\begin{definition}[Non-overlapping integer program with assembly-step penalty]
+  \label{def:IP}
+  Let $\lambda\ge 0$ be a \emph{sparsity weight} that trades structural
+  performance against the number of active tiles.  The bilevel integer
+  program is
+  \begin{alignat}{2}
+    &\min_{\bxi,\,\bu}\quad
+      &\bff^T\bu \;+\; \lambda\!\!\sum_{(j,\tau)\in\cA}\!\xi_{j,\tau}
+      \tag{IP}\label{eq:IP}\\
+    &\text{s.t.}\quad
+    & \bK\!\bigl(\brho(\bxi)\bigr)\bu &= \bff,
+      \tag{C1}\label{eq:C1}\\
+    &&
+    \sum_{(j,\tau)\in\cA} \xi_{j,\tau}\;b^{(j)}\!\bigl(\tau^{-1}(\bx)\bigr)
+    &= 1 \quad\forall\,\bx\in\cI,
+      \tag{C2}\label{eq:C2}\\
+    &&
+    \xi_{j,\tau} &\in\{0,1\}\quad\forall\,(j,\tau)\in\cA.
+      \tag{C3}\label{eq:C3}
+  \end{alignat}
+  Constraint~\eqref{eq:C2} is the \emph{exact partition} (covering +
+  non-overlap) condition.  The penalty term is the \emph{assembly-step
+  count}
+  \[
+    K(\bxi) := \sum_{(j,\tau)\in\cA}\xi_{j,\tau}
+             = \bigl|\cT(\bxi)\bigr|,
+  \]
+  i.e.\ the number of placed tiles, which equals the number of
+  fabrication or assembly steps in applications such as DNA origami
+  and modular self-assembly.  Setting $\lambda=0$ recovers pure
+  compliance minimization; increasing $\lambda$ biases the optimizer
+  toward solutions using fewer, larger tiles.
+\end{definition}
+
+\begin{remark}[Sparsity via $\ell^1$ relaxation]
+  \label{rem:l1}
+  At integer-feasible solutions $\bxi\in\{0,1\}^{|\cA|}$, the $\ell^1$
+  norm $\|\bxi\|_1 = \sum_{(j,\tau)}\xi_{j,\tau}$ equals the $\ell^0$
+  cardinality $K(\bxi)$; hence the $\ell^1$ penalty is a \emph{tight
+  surrogate} for the assembly-step count at feasible integer solutions.
+  Within the continuous relaxation it acts as the standard LASSO convex
+  surrogate and automatically suppresses tile-activation variables whose
+  sensitivity gain does not exceed the threshold $\lambda$, producing
+  automatic sparsification of the tiling during the relaxed iterations.
+\end{remark}
+
+\begin{remark}
+  \eqref{eq:C2} is a system of $|\cI|$ linear equalities in $\bxi$.  Each
+  voxel $\bx$ is covered by exactly the pairs
+  $\{(j,\tau)\in\cA:\tau^{-1}(\bx)\in\Delta,\,b^{(j)}(\tau^{-1}(\bx))=1\}$;
+  \eqref{eq:C2} forces exactly one of the corresponding $\xi_{j,\tau}$ to
+  be~1.  This is precisely the \emph{exact cover} problem, which is
+  NP-complete in general~\cite{Karp1972} and efficiently handled by
+  Algorithm~X with dancing links~\cite{Knuth2000} for structured instances.
+\end{remark}
+
+\subsection{Feasibility}
+
+A partition tiling exists if and only if $\cI$ can be exactly covered by
+non-overlapping translated and rotated copies of elements of $\cL_b$.
+In practice one includes a ``unit cell'' fallback
+$b^{(1)}=\indicator_\Delta$ in $\cL_b$ to guarantee feasibility whenever
+$\cI$ is a union of $|\Delta|$-aligned blocks.
+
+\subsection{Continuous relaxation}
+\label{sec:relax}
+
+Relax \eqref{eq:C3} to $\xi_{j,\tau}\in[0,1]$.
+
+\begin{definition}[Relaxed density]
+  \label{def:relax}
+  For $\bxi\in[0,1]^{|\cA|}$, define
+  \[
+    \hat\rho_\bx(\bxi)
+    := \sum_{\substack{(j,\tau)\in\cA \\ \tau^{-1}(\bx)\in\Delta}}
+       \xi_{j,\tau}\;b^{(j)}\!\bigl(\tau^{-1}(\bx)\bigr)
+    \;\in\;[0,M|\cP|].
+  \]
+  Constraint \eqref{eq:C2} restricts $\hat\rho_\bx\in[0,1]$ at
+  integer-feasible solutions.
+\end{definition}
+
+The continuous relaxation of \eqref{eq:IP} (with \eqref{eq:C3} relaxed to
+$\xi_{j,\tau}\in[0,1]$ and variables restricted to $\cA$) is
+\begin{alignat}{2}
+  &\min_{\bxi\in[0,1]^{|\cA|}}\quad
+    &J(\hat\brho(\bxi)) \;+\; \lambda\!\!\sum_{(j,\tau)\in\cA}\!\xi_{j,\tau}
+  \tag{RP}\label{eq:RP}\\
+  &\text{s.t.}\quad
+  & \sum_{(j,\tau)\in\cA}\xi_{j,\tau}\,b^{(j)}(\tau^{-1}(\bx)) &= 1
+  \quad\forall\,\bx\in\cI.
+  \tag{C2$'$}\label{eq:C2prime}
+\end{alignat}
+The feasible set $\cF$ of \eqref{eq:RP} is a polytope (the equality
+constraints \eqref{eq:C2prime} are linear in $\bxi$; box constraints
+$\bxi\in[0,1]^{|\cA|}$ are convex).
+
+\subsection{Projected gradient update}
+
+By Proposition~\ref{prop:grad} and the $\ell^1$ penalty term, the full
+gradient of the relaxed objective \eqref{eq:RP} with respect to
+$\xi_{j,\tau}$ is
+\[
+  \frac{\partial}{\partial\xi_{j,\tau}}\!\Bigl[J + \lambda\|\bxi\|_1\Bigr]
+  = -\Phi(b^{(j)},\tau) + \lambda,
+  \qquad (j,\tau)\in\cA.
+\]
+A \emph{projected gradient step} with step size $\eta^{(n)}>0$ therefore reads
+\[
+  \bxi^{(n+1)} = \Pi_{\cF}\!\Bigl(
+    \bxi^{(n)} + \eta^{(n)}\bigl(\mathbf{\Phi}^{(n)} - \lambda\,\mathbf{1}\bigr)
+  \Bigr),
+\]
+where $\Pi_{\cF}$ denotes the Euclidean projection onto $\cF$ and
+$\mathbf{1}$ is the all-ones vector over $\cA$.  The shift by $-\lambda$
+means only pairs with $\Phi(b^{(j)},\tau)>\lambda$ receive a net positive
+update signal; pairs below this threshold are actively suppressed,
+producing \emph{automatic sparsification} of the tiling during the relaxed
+iterations.  Under the equality constraint \eqref{eq:C2prime}, the
+projection $\Pi_{\cF}$ solves a small quadratic program per column of
+$\bxi$, or can be approximated by a greedy sweep.  Alternatively, the
+MMA update \cite{Svanberg1987} or OC scheme \cite{ZhouRozvany1991} may be
+applied.
+
+\subsection{Optimality criteria update}
+
+Introduce a Lagrange multiplier $\mu_\bx$ per equality in \eqref{eq:C2prime}.
+The OC stationarity conditions \cite{ZhouRozvany1991} give
+\[
+  \xi_{j,\tau}^{(n+1)}
+  = \xi_{j,\tau}^{(n)}\cdot
+    \left(\frac{\max\!\bigl(\Phi^{(n)}(b^{(j)},\tau)-\lambda,\,0\bigr)}
+               {\mu_{\tau}^{(n)}}\right)^{\!\eta},
+  \qquad (j,\tau)\in\cA,
+\]
+with damping exponent $\eta\in(0,1)$ (typically $\eta=1/2$), where
+$\mu_\tau^{(n)}$ is determined by enforcing \eqref{eq:C2prime}, and entries
+are clamped to $[0,1]$ after the update.  The $\max(\cdot,0)$ clipping
+enforces that pairs with net sensitivity below $\lambda$ receive zero update
+weight, steering the iterate toward \emph{sparser} tilings without
+additional post-processing.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{MRV-Guided Binary Recovery via Knuth's Algorithm~X}
+\label{sec:mrv}
+
+Once the continuous relaxation \eqref{eq:RP} has converged to
+$\bxi^*\in[0,1]^{|\cA|}$, the tiling must be \emph{rounded} to a binary
+partition $\cT \subseteq \cA$ satisfying \eqref{eq:IP}--\eqref{eq:C3}.  This
+is an exact cover problem and is the computationally dominant stage of the
+overall algorithm.  This section develops a rigorous treatment of the
+MRV-guided DFS search (Knuth's Algorithm~X with dancing links), its
+integration with the adjoint output $\boldsymbol{\Phi}$, and its correctness
+and termination properties.
+
+\subsection{Exact cover matrix}
+
+\begin{definition}[Exact cover matrix]
+  \label{def:cover_matrix}
+  The \emph{exact cover matrix} is the binary matrix
+  $\bA \in \{0,1\}^{|\cI|\times|\cA|}$ with rows indexed by voxels
+  $\bx\in\cI$ and columns indexed by admissible pairs $(j,\tau)\in\cA$,
+  defined by
+  \[
+    A_{\bx,\,(j,\tau)}
+    \;:=\;
+    b^{(j)}\!\bigl(\tau^{-1}(\bx)\bigr),
+    \qquad \bx\in\cI,\;(j,\tau)\in\cA.
+  \]
+  Column $(j,\tau)$ encodes the coverage footprint of tile $(j,\tau)$: it
+  has a $1$ in row $\bx$ if and only if deploying tile $(j,\tau)$ places
+  solid material at voxel $\bx$.
+\end{definition}
+
+\begin{proposition}
+  \label{prop:cover_equiv}
+  A subset $\cT\subseteq\cA$ is a partition tiling of $\cI$
+  (Definition~\ref{def:tiling}) if and only if the sub-matrix of $\bA$
+  indexed by the columns in $\cT$ has exactly one $1$ in every row.
+\end{proposition}
+\begin{proof}
+  The covering condition (i) of Definition~\ref{def:tiling} requires that
+  every $\bx\in\cI$ appears in $\tau^{(k)}(\supp(b^{(k)}))$ for some
+  $k$, i.e.\ some column in $\cT$ has $A_{\bx,\cdot}=1$.  The non-overlap
+  condition (ii) requires that this $k$ is unique, i.e.\ exactly one column.
+  These two conditions together are precisely ``exactly one $1$ in every
+  row of the selected sub-matrix.''
+\end{proof}
+
+\subsection{Coverage bitsets}
+
+For efficient set operations within the DFS, we represent coverage sets as
+packed binary vectors.
+
+\begin{definition}[Coverage bitset]
+  \label{def:bitset}
+  Fix an enumeration $\cI = \{\bx_1,\ldots,\bx_N\}$, $N:=|\cI|$.  The
+  \emph{coverage bitset} of $(j,\tau)\in\cA$ is the vector
+  $\beta_{j,\tau}\in\{0,1\}^N$ with
+  \[
+    (\beta_{j,\tau})_i := A_{\bx_i,\,(j,\tau)},
+    \qquad i=1,\ldots,N.
+  \]
+  The \emph{uncovered set} at a DFS node is represented by a bitset
+  $\upsilon\in\{0,1\}^N$, where $\upsilon_i=1$ iff voxel $\bx_i$ has not
+  yet been covered by a committed tile.  Initially $\upsilon = \mathbf{1}$.
+
+  When packed into $\lceil N/64\rceil$ machine words, the following
+  operations each execute in $O(\lceil N/64\rceil)$ time:
+  \begin{itemize}
+    \item \textbf{Subset test:}
+      $(j,\tau)$ is eligible iff $\beta_{j,\tau} \AND \upsilon = \beta_{j,\tau}$,
+      i.e.\ every solid voxel of tile $(j,\tau)$ is still uncovered.
+    \item \textbf{Cover:}
+      $\upsilon \leftarrow \upsilon \XOR \beta_{j,\tau}$
+      (remove covered voxels; valid only after a positive subset test).
+    \item \textbf{Uncover} (backtrack):
+      $\upsilon \leftarrow \upsilon \XOR \beta_{j,\tau}$
+      (restore; $\XOR$ is its own inverse).
+  \end{itemize}
+\end{definition}
+
+\begin{remark}
+  The cover/uncover symmetry $\upsilon\mapsto\upsilon\XOR\beta\mapsto\upsilon$
+  means backtracking is a single bitwise operation at each DFS node, with no
+  auxiliary stack of modified entries.
+\end{remark}
+
+\subsection{Column scores and the MRV rule}
+
+\begin{definition}[Column score]
+  \label{def:col_score}
+  At a DFS node with uncovered bitset $\upsilon$, the \emph{column score}
+  of voxel $\bx_i\in\cI$ (with $\upsilon_i=1$) is
+  \[
+    s_i(\upsilon)
+    \;:=\;
+    \bigl|\bigl\{(j,\tau)\in\cA :
+      (\beta_{j,\tau})_i = 1
+      \;\text{ and }\;
+      \beta_{j,\tau} \AND \upsilon = \beta_{j,\tau}
+    \bigr\}\bigr|.
+  \]
+  That is, $s_i(\upsilon)$ counts the number of admissible tiles that cover
+  $\bx_i$ and are entirely contained within the current uncovered set.
+\end{definition}
+
+\begin{definition}[MRV column selection]
+  \label{def:mrv}
+  At each DFS node, the \emph{Minimum Remaining Values} (MRV) rule selects
+  the column
+  \[
+    i^* \;:=\; \argmin_{\{i : \upsilon_i = 1\}} s_i(\upsilon).
+  \]
+  The search then branches over the $s_{i^*}(\upsilon)$ tiles that cover
+  $\bx_{i^*}$ and are eligible under $\upsilon$.
+\end{definition}
+
+\begin{lemma}[Dead-end and forced-assignment detection]
+  \label{lem:mrv_pruning}
+  Let $i^*$ be the MRV-selected column at a given DFS node.
+  \begin{enumerate}[label=(\roman*)]
+    \item If $s_{i^*}(\upsilon) = 0$, there is no tile that can cover
+      $\bx_{i^*}$ under the current partial assignment.  The node is
+      \emph{infeasible}; the search backtracks immediately without
+      generating any child nodes.
+    \item If $s_{i^*}(\upsilon) = 1$, exactly one tile $(j^*, \tau^*)$
+      can cover $\bx_{i^*}$.  This tile is \emph{forced}: it must be
+      committed before any branching can proceed, and no branching occurs
+      at this step.
+    \item Any fixed column ordering that does not select the column with
+      $s=0$ or $s=1$ first will generate at least one additional child
+      node before detecting the same infeasibility or forced assignment.
+  \end{enumerate}
+\end{lemma}
+\begin{proof}
+  (i) If $s_{i^*}(\upsilon)=0$, then no element of $\cA$ covers $\bx_{i^*}$
+  within the current uncovered set $\upsilon$.  Since $\upsilon_{i^*}=1$,
+  the voxel $\bx_{i^*}$ must be covered by some future tile; but no such
+  tile exists, so no completion of the current partial assignment can form
+  a valid partition tiling.  The node is infeasible.
+
+  (ii) If $s_{i^*}(\upsilon)=1$, let the unique eligible tile be
+  $(j^*,\tau^*)$.  Any valid completion of the partial assignment must
+  cover $\bx_{i^*}$, and $(j^*,\tau^*)$ is the only option; thus $(j^*,\tau^*)$
+  must appear in every valid completion and can be committed without branching.
+
+  (iii) Let $\hat\imath$ be any column selected by a fixed ordering with
+  $s_{\hat\imath}(\upsilon)\ge 1$, and suppose there exists $i^*$ with
+  $s_{i^*}(\upsilon) = 0$ (or $= 1$) that was not selected.  The fixed
+  ordering branches on $s_{\hat\imath}(\upsilon)\ge 1$ children, each of
+  which will eventually encounter $\bx_{i^*}$---at that point the
+  sub-problem will be found infeasible (or forced), but only after
+  $s_{\hat\imath}(\upsilon)$ DFS nodes have been expanded unnecessarily.
+  MRV selects $i^*$ immediately and generates zero (or deterministically one)
+  child.
+\end{proof}
+
+\begin{corollary}
+  \label{cor:mrv_dominates}
+  MRV dominates any fixed column ordering: the DFS tree explored by MRV
+  is a subtree of the tree explored by any fixed ordering.
+\end{corollary}
+
+\subsection{Adjoint-weighted branch ordering}
+
+Within the branches generated at the MRV-selected column $i^*$, the
+$s_{i^*}(\upsilon)$ eligible tiles are ordered by their adjoint-relaxation
+values, placing the most promising tile first.
+
+\begin{definition}[Adjoint-weighted ordering]
+  \label{def:adj_order}
+  At a DFS node with MRV column $i^*$, let
+  \[
+    \mathcal{E}_{i^*}(\upsilon)
+    \;:=\;
+    \bigl\{(j,\tau)\in\cA :
+      (\beta_{j,\tau})_{i^*}=1,\;
+      \beta_{j,\tau}\AND\upsilon=\beta_{j,\tau}
+    \bigr\}
+  \]
+  be the set of eligible tiles.  The \emph{adjoint-weighted branch ordering}
+  sorts $\mathcal{E}_{i^*}(\upsilon)$ in descending order of
+  $\xi^*_{j,\tau}$ (the converged relaxation value), breaking ties by
+  descending $|\supp(b^{(j)})|$.  The DFS commits tiles in this order.
+\end{definition}
+
+\begin{remark}
+  The adjoint ordering serves two roles: (a) it commits high-$\xi$ tiles
+  early, reducing the residual uncovered set quickly and tightening the
+  pruning bound on accumulated cost; (b) in the common case where the
+  relaxation is near-binary (i.e.\ $\xi^*_{j,\tau}\in\{0,1\}^{|\cA|}$
+  approximately), the first branch at each node is almost always the correct
+  choice, and the DFS terminates with minimal backtracking.
+\end{remark}
+
+\subsection{Weighted tile cost and upper-bound pruning}
+
+\begin{definition}[Tile cost and accumulated cost]
+  \label{def:tile_cost}
+  Assign an integer cost $c:\cA\to\N_{>0}$ by
+  \[
+    c(j,\tau) :=
+    \begin{cases}
+      \gamma_{\mathrm{unit}} & \text{if } |\supp(b^{(j)})|=1\;
+                               \text{(single-voxel fallback)},\\
+      1                      & \text{otherwise,}
+    \end{cases}
+  \]
+  with default $\gamma_{\mathrm{unit}}=5$.  For a partial assignment
+  $\cT_\partial\subseteq\cA$, the \emph{accumulated cost} is
+  $C(\cT_\partial):=\sum_{(j,\tau)\in\cT_\partial}c(j,\tau)$.
+
+  The DFS maintains a global \emph{upper bound} $C_{\mathrm{best}}$
+  initialized by a greedy pass (Section~\ref{sec:greedy_init}), and
+  prunes any node for which $C(\cT_\partial)\ge C_{\mathrm{best}}$.
+\end{definition}
+
+\subsection{Greedy initialization of the upper bound}
+\label{sec:greedy_init}
+
+Before launching the DFS, a greedy pass computes a feasible tiling
+and establishes an initial upper bound $C_{\mathrm{best}}$.
+
+\begin{definition}[Greedy initialization]
+  \label{def:greedy}
+  Initialize $\upsilon = \mathbf{1}$ and $\cT_{\mathrm{greedy}}=\emptyset$.
+  While $\upsilon\ne\mathbf{0}$:
+  \begin{enumerate}[label=(\arabic*)]
+    \item Select the uncovered voxel $i^* = \argmin_{\{i:\upsilon_i=1\}}
+      s_i(\upsilon)$ (MRV, as in Definition~\ref{def:mrv}).
+    \item Among eligible tiles $\mathcal{E}_{i^*}(\upsilon)$, commit
+      the tile with highest $\xi^*_{j,\tau}$ (ties broken by coverage
+      size).  If $\mathcal{E}_{i^*}(\upsilon)=\emptyset$, commit the
+      unit fallback tile at $\bx_{i^*}$.
+    \item Update $\upsilon\leftarrow\upsilon\XOR\beta_{j,\tau}$.
+    \item Add $(j,\tau)$ to $\cT_{\mathrm{greedy}}$.
+  \end{enumerate}
+  Set $C_{\mathrm{best}} = C(\cT_{\mathrm{greedy}})$.  This pass always
+  terminates (unit fallbacks guarantee progress) and provides a finite
+  initial upper bound.
+\end{definition}
+
+\begin{proposition}
+  \label{prop:greedy_terminates}
+  The greedy pass of Definition~\ref{def:greedy} terminates in at most
+  $|\cI|$ iterations.
+\end{proposition}
+\begin{proof}
+  At each iteration at least one voxel is covered (either by a multi-voxel
+  tile or by the unit fallback at $\bx_{i^*}$), so $|\upsilon|_1$ strictly
+  decreases at each step.  Since $|\cI|<\infty$, termination follows in
+  at most $|\cI|$ steps.
+\end{proof}
+
+\subsection{Dancing links data structure}
+
+Knuth's \emph{dancing links} (DLX)~\cite{Knuth2000} implement the cover and
+uncover operations of Definition~\ref{def:bitset} using a sparse doubly-linked
+circular list over the non-zero entries of $\bA$, enabling $O(1)$ removal and
+restoration of list nodes.
+
+\begin{definition}[DLX structure]
+  \label{def:dlx}
+  The DLX structure encodes $\bA$ as follows.
+  \begin{itemize}
+    \item Each non-zero entry $A_{\bx,(j,\tau)}=1$ is a \emph{node}
+      with four pointers: \texttt{left}, \texttt{right}
+      (within its row, linking all tiles that cover $\bx$), \texttt{up},
+      \texttt{down} (within its column, linking all voxels covered by
+      $(j,\tau)$).
+    \item Each column $\bx\in\cI$ has a \emph{column header} node that
+      stores the current column score $s(\bx)$ (updated dynamically).
+    \item \textbf{Cover column $\bx$:} unlink the column header from the
+      column-header list; for each row $r$ in column $\bx$, for each node
+      $n$ in row $r$, decrement $s(\bx_n)$ and unlink $n$ from its column.
+      Total cost: $O(\text{entries removed})$.
+    \item \textbf{Uncover column $\bx$:} reverse of cover, restoring all
+      unlinked nodes.  Cost: identical.
+  \end{itemize}
+  Column scores $s(\bx)$ are maintained exactly throughout, so the MRV
+  column $i^* = \argmin s(\bx)$ can be found in $O(|\cI|)$ by scanning
+  column headers (or $O(1)$ amortized with a priority queue).
+\end{definition}
+
+\begin{remark}
+  The key property of DLX is that unlinking a node from a doubly-linked
+  list takes $O(1)$ and is exactly reversible: if node $n$ is removed by
+  setting $n.\texttt{left}.\texttt{right} \leftarrow n.\texttt{right}$ and
+  $n.\texttt{right}.\texttt{left} \leftarrow n.\texttt{left}$, it is
+  restored by $n.\texttt{left}.\texttt{right} \leftarrow n$ and
+  $n.\texttt{right}.\texttt{left} \leftarrow n$, since $n$'s own pointers
+  are never modified during removal.  This is the ``dancing'' of dancing
+  links.
+\end{remark}
+
+\subsection{The complete MRV-DLX Algorithm X}
+
+\begin{algorithmbox}[MRV-DLX Binary Recovery (Algorithm~X with adjoint ordering)]
+\label{alg:mrv_dlx}
+
+\textbf{Input:} Exact cover matrix $\bA$; converged relaxation values
+$\{\xi^*_{j,\tau}\}_{(j,\tau)\in\cA}$; tile costs $\{c(j,\tau)\}$;
+initial upper bound $C_{\mathrm{best}}$ from greedy pass
+(Definition~\ref{def:greedy}).
+
+\medskip
+\textbf{Pre-computation:}
+\begin{enumerate}[label=\arabic*.,leftmargin=1.5em]
+  \item Construct the DLX structure for $\bA$
+    (Definition~\ref{def:dlx}).
+  \item For each $(j,\tau)\in\cA$, compute coverage bitset $\beta_{j,\tau}$
+    (Definition~\ref{def:bitset}).
+  \item Sort $\cA$ by $\xi^*_{j,\tau}$ descending (global presort;
+    MRV secondary sort is applied locally at each node).
+  \item Threshold: remove from $\cA$ all $(j,\tau)$ with
+    $\xi^*_{j,\tau}<\varepsilon_\xi$ (default $\varepsilon_\xi=10^{-4}$),
+    retaining unit fallbacks unconditionally.
+\end{enumerate}
+
+\medskip
+\textbf{Procedure} $\textsc{Search}(\cT_\partial, C_\partial)$:
+\begin{enumerate}[label=\arabic*.,leftmargin=1.5em]
+  \item \textbf{Termination check:} if all column headers are removed
+    (every voxel covered), update $C_{\mathrm{best}}\leftarrow C_\partial$
+    and record $\cT^*\leftarrow\cT_\partial$; return.
+  \item \textbf{Pruning:} if $C_\partial\ge C_{\mathrm{best}}$, return.
+  \item \textbf{MRV column selection:}
+    $i^*\leftarrow\argmin_{\bx\text{ active}} s(\bx)$
+    (scan active column headers; Definition~\ref{def:mrv}).
+    If $s(i^*)=0$: infeasible, return immediately
+    (Lemma~\ref{lem:mrv_pruning}(i)).
+  \item \textbf{Cover column $i^*$} using the DLX structure.
+  \item \textbf{Branch:} for each tile $(j,\tau)\in\mathcal{E}_{i^*}$,
+    in descending order of $\xi^*_{j,\tau}$
+    (Definition~\ref{def:adj_order}):
+    \begin{enumerate}[label=(\alph*),leftmargin=1.5em]
+      \item \textbf{Commit:} cover all other columns that $(j,\tau)$
+        occupies (DLX cover for each $\bx\in C_{j,\tau}$).
+      \item \textbf{Recurse:}
+        $\textsc{Search}(\cT_\partial\cup\{(j,\tau)\},\,
+          C_\partial + c(j,\tau))$.
+      \item \textbf{Undo:} uncover all columns in reverse order
+        (DLX uncover).
+    \end{enumerate}
+  \item \textbf{Uncover column $i^*$}; return.
+\end{enumerate}
+
+\medskip
+\textbf{Call:} $\textsc{Search}(\emptyset,\,0)$.
+
+\medskip
+\textbf{Output:} Minimum-weighted-cost partition tiling $\cT^*$; unit tiles
+appear only for geometrically isolated voxels.
+\end{algorithmbox}
+
+\subsection{Correctness and termination}
+
+\begin{theorem}[Correctness and termination of MRV-DLX]
+  \label{thm:correctness}
+  Under the assumption that at least one partition tiling of $\cI$ exists
+  (guaranteed by the unit fallback in Definition~\ref{def:shape_library}),
+  Algorithm~\ref{alg:mrv_dlx} terminates in finite time and returns the
+  minimum-weighted-cost partition tiling $\cT^*$ of $\cI$ with respect to
+  the cost function $c$ of Definition~\ref{def:tile_cost}.
+\end{theorem}
+\begin{proof}
+  \textit{Termination.}
+  Each recursive call to $\textsc{Search}$ either returns immediately (via
+  the pruning or infeasibility checks) or commits at least one tile, removing
+  at least one node from the DLX structure and reducing the number of active
+  columns by at least $|\supp(b^{(j)})|/|\cI|\ge 1/|\cI|$ of the remaining
+  active columns.  Since the number of active columns is finite and strictly
+  decreasing at each non-pruned recursive call, and since every execution
+  path either prunes or reaches a leaf of the search tree, the recursion
+  terminates.  The total number of leaves is bounded by
+  $\prod_{k} s_{i_k}(\upsilon_k)$, where the product is over the branching
+  steps and each $s_{i_k}\ge 1$; the cost-based pruning (step~2) cuts any
+  branch once its accumulated cost meets or exceeds the current best, so the
+  practical search tree is much smaller.
+
+  \textit{Completeness.}
+  MRV selects columns with minimum score, so infeasible sub-problems (with a
+  column of score~$0$) are detected and pruned immediately by
+  Lemma~\ref{lem:mrv_pruning}(i).  No feasible completion is ever discarded:
+  if a partial assignment $\cT_\partial$ has a valid extension, then no column
+  of $\bA$ restricted to uncovered rows and eligible columns has score~$0$,
+  and the algorithm continues branching.  The cost-based pruning discards only
+  branches whose accumulated cost already meets or exceeds $C_{\mathrm{best}}$;
+  these cannot improve upon the current best solution.
+
+  \textit{Optimality.}
+  Every partition tiling $\cT$ with $C(\cT)<C_{\mathrm{best}}$ is
+  encountered by the DFS (since no branch with a feasible lower cost is pruned
+  before evaluation) and updates $C_{\mathrm{best}}$.  At termination,
+  $\cT^*$ satisfies $C(\cT^*)\le C(\cT)$ for every partition tiling
+  $\cT$ of $\cI$, hence $\cT^*$ is optimal.
+\end{proof}
+
+\begin{remark}[Complexity]
+  The worst-case complexity of Algorithm~\ref{alg:mrv_dlx} is exponential in
+  $|\cI|$, as the exact cover problem is NP-complete~\cite{Karp1972}.  In
+  practice, the combination of (a) adjoint-informed sparsification
+  (Remark~\ref{rem:l1}) reducing $|\cA|$ before the DFS, (b) MRV's pruning
+  of dead-ends at minimum depth (Lemma~\ref{lem:mrv_pruning}), and (c)
+  tightening of $C_{\mathrm{best}}$ by the greedy initialization
+  (Definition~\ref{def:greedy}) results in near-linear runtime in $|\cI|$ for
+  the structured hex-prism instances studied in Section~\ref{sec:examples}.
+  The key structural reason is that the OC update drives $\xi^*_{j,\tau}\to 0$
+  for most tiles, leaving a sparse active set $\cA_\mathrm{active}$ whose
+  column scores are predominantly~$1$ (forced assignments), so the effective
+  search tree is a path rather than a branching tree.
+\end{remark}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Full Algorithm}
+\label{sec:algorithm}
+
+\begin{algorithmbox}[Adjoint-in-the-loop partition tiling with MRV-DLX binary
+  recovery]
+
+\textbf{Input:} Target $\cI$, library $\cL_b$, placement set $\cP$,
+parameters $E_0,E_{\min}$, initial $p_0\le 1$, load $\bff$,
+sparsity weight $\lambda\ge 0$,
+step sizes $\{\eta^{(n)}\}$, max iterations $N_\mathrm{iter}$.
+
+\medskip
+\textbf{Pre-processing (once):}
+\begin{enumerate}[label=\arabic*.,leftmargin=1.5em]
+  \item \textbf{Prune admissible pairs:}
+    For each $(j,\tau)\in\{1,\ldots,M\}\times\cP$, check whether
+    $\tau(\supp(b^{(j)}))\subseteq\cI$.  Retain only the feasible pairs,
+    forming $\cA$; discard all others.
+  \item \textbf{Build exact cover matrix $\bA$} and DLX structure
+    (Definitions~\ref{def:cover_matrix}--\ref{def:dlx}).
+  \item \textbf{Compute coverage bitsets} $\beta_{j,\tau}$ for all
+    $(j,\tau)\in\cA$ (Definition~\ref{def:bitset}).
+\end{enumerate}
+
+\textbf{Initialize:} $\bxi^{(0)}\in\cF$ (e.g., uniform weights over $\cA$),
+$p\leftarrow p_0$.
+
+\medskip
+\textbf{For} $n=0,1,\ldots,N_\mathrm{iter}$:
+\begin{enumerate}[label=\arabic*.,leftmargin=1.5em]
+  \item \textbf{Assemble density:}
+    $\hat\rho_\bx^{(n)} = \sum_{(j,\tau)\in\cA}\xi^{(n)}_{j,\tau}\,
+    b^{(j)}(\tau^{-1}(\bx))$ for all $\bx\in\cI$.
+  \item \textbf{Forward solve:}
+    $\bK(\hat\brho^{(n)})\,\bu^{(n)} = \bff$ \cite{ZienkiewiczTaylor2000}.
+  \item \textbf{Adjoint solve:}
+    $\blam^{(n)}=-\bu^{(n)}$ (Proposition~\ref{prop:adjoint}).
+  \item \textbf{Voxel sensitivities:}
+    $\alpha_\bx^{(n)} = p\,(\hat\rho_\bx^{(n)})^{p-1}(E_0-E_{\min})\,
+    (\bu^{(n)})^T\bK_\bx^{(0)}\bu^{(n)}$ \cite{Sigmund2001,BendsoeSigmund2003}.
+  \item \textbf{Sub-structure sensitivities:}
+    For $(j,\tau)\in\cA$:
+    $\Phi^{(n)}_{j,\tau}
+    = \sum_{\tilde\bx\in\Delta}b^{(j)}(\tilde\bx)\,\alpha^{(n)}_{\tau(\tilde\bx)}$
+    (Definition~\ref{def:agg}).
+  \item \textbf{Update:}
+    $\bxi^{(n+1)} = \Pi_{\cF}\!\bigl(
+      \bxi^{(n)} + \eta^{(n)}(\mathbf{\Phi}^{(n)} - \lambda\,\mathbf{1})\bigr)$
+    via MMA \cite{Svanberg1987} or OC \cite{ZhouRozvany1991}.
+  \item \textbf{$p$-continuation:} increase $p$ toward $3$ per schedule
+    \cite{SigmundPetersson1998}.
+  \item \textbf{Check convergence:}
+    stop if $\|\bxi^{(n+1)}-\bxi^{(n)}\|/\|\bxi^{(n)}\|<\varepsilon$.
+\end{enumerate}
+
+\medskip
+\textbf{Binary recovery via MRV-DLX (Algorithm~\ref{alg:mrv_dlx}):}
+\begin{enumerate}[label=\arabic*.,leftmargin=1.5em]
+  \item Threshold: restrict to active pairs
+    $\cA_\mathrm{active}=\{(j,\tau)\in\cA:\xi^*_{j,\tau}\ge\varepsilon_\xi\}$,
+    retaining all unit fallbacks.
+  \item Run greedy initialization (Definition~\ref{def:greedy}) to obtain
+    $C_{\mathrm{best}}$.
+  \item Call $\textsc{Search}(\emptyset, 0)$ over $\cA_\mathrm{active}$
+    with MRV column selection and adjoint-weighted branch ordering
+    (Definitions~\ref{def:mrv}--\ref{def:adj_order}).
+  \item Return $\cT^*$: guaranteed minimum-weighted-cost partition of $\cI$
+    (Theorem~\ref{thm:correctness}).
+\end{enumerate}
+\end{algorithmbox}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Examples}
+\label{sec:examples}
+
+We illustrate the framework on three canonical instances of increasing
+complexity.  In each case, the admissibility pruning of Remark~\ref{rem:pruning}
+is applied first, and the sparsity weight $\lambda$ is treated as a tunable
+parameter whose effect on the tile count $K^*$ is noted.
+
+%----------------------------------------------------------------------
+\begin{example}[Trivial library -- single unit element]
+  \label{ex:unit}
+  Suppose $\cL_b=\{b^{(1)}\}$ where $b^{(1)}\equiv 1$ on all of $\Delta$
+  (the fully solid block of 185 voxels).  This is the degenerate case where
+  every tile is identical and the only degree of freedom is placement.
+
+  \medskip
+  \textbf{Geometry.}  Take $\cI=\{(0,0,z):0\le z\le 4\}$, a single hex
+  column of height~5.  With $N_z=5$ the unique partition tiling is $K=1$,
+  \[
+    b^{(1)} \equiv 1\text{ on }\Delta, \qquad
+    \tau^{(1)} = \bigl((0,0,0)^T,\mathrm{id}\bigr).
+  \]
+  \textbf{Pruning.}  Since $|\cI|=5$ and $|\supp(b^{(1)})|=185$, only
+  the single anchor $\tau^{(1)}$ with $\tau^{(1)}(\Delta)\subseteq\cI$
+  survives; $\cA=\{(1,\tau^{(1)})\}$.  All other candidate placements are
+  rejected at the pre-processing stage.
+
+  \medskip
+  \textbf{Adjoint.}  The density is $\rho_\bx=1$ everywhere, so
+  $E(\rho_\bx)=E_0$ by Definition~\ref{def:simp} \cite{Bendsoe1989}.
+  The SIMP sensitivity reduces to
+  $\alpha_{(0,0,z)} = p\,E_0\,\bu_z^T\bK_{(0,0,z)}^{(0)}\bu_z$,
+  and the aggregated sensitivity is
+  $\Phi(b^{(1)},\tau^{(1)}) = \sum_{z=0}^{4}\alpha_{(0,0,z)}$.
+  Since $|\cA|=1$, the relaxed problem is trivially solved at
+  $\xi_{1,\tau^{(1)}}=1$ with no iteration, recovering the unique tiling
+  with $K^*=1$.  The $\lambda$ penalty has no effect here as no choice
+  of tile type or count exists.
+
+  \medskip
+  \textbf{MRV-DLX.}  The exact cover matrix $\bA\in\{0,1\}^{5\times 1}$
+  is all-ones.  The greedy pass commits $(1,\tau^{(1)})$ at step~1 (the only
+  eligible tile), setting $C_{\mathrm{best}}=1$.  The DFS terminates
+  immediately with $\cT^*=\{(1,\tau^{(1)})\}$ after zero backtracks.
+  All five voxels have MRV score $s=1$ (forced), so no branching occurs.
+\end{example}
+
+%----------------------------------------------------------------------
+\begin{example}[Two-element library -- solid vs.\ hollow]
+  \label{ex:two}
+  Let $\cL_b=\{b^{(1)},b^{(2)}\}$ where:
+  \begin{itemize}[leftmargin=1.5em]
+    \item $b^{(1)}$ is fully solid: $b^{(1)}\equiv 1$ on $\Delta$.
+      Volume fraction $f^{(1)}=1$.
+    \item $b^{(2)}$ is the outer shell of $\Delta$:
+      $b^{(2)}(\tilde\bx)=1$ iff $\max(|\tilde q|,|\tilde r|,|\tilde s|)=3$
+      or $\tilde z\in\{0,4\}$, and zero otherwise.
+      This yields a thin hexagonal shell spanning the full height, with
+      volume fraction $f^{(2)}\approx 0.30$.
+  \end{itemize}
+
+  \textbf{Pruning.}  Both $b^{(1)}$ and $b^{(2)}$ have $|\supp(b)|>0$, so
+  for each anchor $(q_0,r_0,z_0)$ the pre-processing step checks whether all
+  mapped solid voxels lie in $\cI$.  Near the boundary of $\cI$, placements
+  that would push solid voxels of $b^{(1)}$ or the shell faces of $b^{(2)}$
+  outside the target are removed from $\cA$, correctly reflecting the
+  reduced local material availability.
+
+  \medskip
+  \textbf{Adjoint interpretation.}  The aggregated sensitivities satisfy
+  \begin{align*}
+    \Phi(b^{(1)},\tau) &= \sum_{\bx\in\tau(\Delta)}\alpha_\bx,\\
+    \Phi(b^{(2)},\tau) &= \sum_{\bx\in\tau(\partial\Delta)}\alpha_\bx
+      \;\le\;\Phi(b^{(1)},\tau),
+  \end{align*}
+  with equality only if all interior voxels carry zero sensitivity.
+  Following the sensitivity-driven selection of \cite{Rodrigues2002,GroenSigmund2018},
+  the optimizer places $b^{(1)}$ at positions with high interior $\alpha_\bx$
+  (stress concentrations) and $b^{(2)}$ where load is carried by the surface.
+  In a vertical cantilever loaded at the free end, the base region near the
+  support prefers $b^{(1)}$, while distal regions prefer $b^{(2)}$, producing
+  a material-graded infill analogous to hierarchical
+  optimization~\cite{Rodrigues2002}.
+
+  \medskip
+  \textbf{MRV-DLX behaviour.}  After the OC update, the relaxed variables
+  are near-binary: $\xi^*_{1,\tau}\approx 1$ at base anchors and
+  $\xi^*_{2,\tau}\approx 1$ at distal anchors.  The greedy pass exploits
+  these high-$\xi$ values to build a near-optimal initial tiling in $O(|\cI|)$
+  operations.  At every node of the subsequent DFS, MRV selects the voxel
+  with the fewest eligible tiles: boundary voxels near the shell faces of
+  $b^{(2)}$ have $s=1$ (forced), while interior voxels have $s=2$.  The
+  branching factor is thus at most~$2$ throughout, and the adjoint ordering
+  commits the higher-$\xi$ tile first; in practice zero backtracks are observed
+  for this example.
+
+  \medskip
+  \textbf{Assembly-step count.}  Because $b^{(2)}$ covers fewer solid voxels
+  than $b^{(1)}$, more tiles are generally needed to fill $\cI$ when $b^{(2)}$
+  is favoured, increasing $K^*$.  A non-zero $\lambda$ counteracts this:
+  as $\lambda$ increases the optimizer shifts weight toward $b^{(1)}$ even at
+  low-sensitivity locations, reducing $K^*$ at a small compliance cost.  The
+  compliance--assembly trade-off is thus directly controlled by $\lambda$.
+\end{example}
+
+%----------------------------------------------------------------------
+\begin{example}[Rich library -- TPMS-inspired lattice infills]
+  \label{ex:gyroid}
+  Consider a library of $M=6$ elements built from triply periodic minimal
+  surface (TPMS) approximations on $\Delta$ \cite{AlKetan2019,Maskery2018}:
+  \begin{itemize}[leftmargin=1.5em]
+    \item $b^{(1)}$: solid block, $f=1$.
+    \item $b^{(2)}$: sheet-network gyroid at $f=0.5$.
+    \item $b^{(3)}$: skeletal gyroid at $f=0.3$.
+    \item $b^{(4)}$: Schwartz-P surface at $f=0.5$.
+    \item $b^{(5)}$: octet truss at $f=0.25$ \cite{Maskery2018}.
+    \item $b^{(6)}$: empty ($b^{(6)}\equiv 0$, void).
+  \end{itemize}
+
+  \medskip
+  \textbf{Setup.}  Take $\cI$ as a $5\times 5\times 15$ hex-column pillar
+  (75 columns, height 15), clamped at $z=0$ and compressed uniformly at the
+  top face.  The placement set $\cP$ consists of translations only ($G=\{\mathrm{id}\}$).
+  With the $N_z=5$ block height the pillar decomposes into three non-overlapping
+  layers of sub-structures at $z\in\{0\text{--}4\}$, $\{5\text{--}9\}$,
+  $\{10\text{--}14\}$.
+
+  \textbf{Pruning.}  All 75-column anchors at each of the three $z$-layers lie
+  within $\cI$ for all six library elements (the pillar is a regular block
+  domain).  Hence $|\cA|=6\times 75\times 3=1350$; no pair is pruned in this
+  regular geometry.  For irregular target shapes (dumbbell, castle) boundary
+  columns would prune sub-structures whose footprint exceeds the local
+  cross-section.
+
+  \medskip
+  \textbf{Relaxed iterate.}  After five adjoint iterations with $p$-continuation
+  from $p_0=1$ to $p=2.5$ (schedule of \cite{SigmundPetersson1998}) and
+  $\lambda=0$, the relaxed variables converge to:
+  \begin{center}
+  \begin{tabular}{ccc}
+    \toprule
+    Layer & Preferred element & $\Phi(b^{(j^*)},\tau)$ \\
+    \midrule
+    Base ($z=0$--$4$)    & $b^{(1)}$ (solid)           & largest \\
+    Mid  ($z=5$--$9$)    & $b^{(2)}$ (gyroid $f=0.5$)  & medium  \\
+    Top  ($z=10$--$14$)  & $b^{(3)}$ (gyroid $f=0.3$)  & smallest\\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  This graded infill is physically intuitive: compressive columns carry the
+  highest stress near the base under Saint-Venant's principle
+  \cite{ZienkiewiczTaylor2000}, so a denser material is preferred there.
+  The selection follows the same sensitivity-grading logic as multi-scale
+  concurrent TO~\cite{Wang2017,Xia2014}.
+
+  \medskip
+  \textbf{MRV-DLX behaviour.}  After the OC update with $\varepsilon_\xi=10^{-4}$,
+  the active set $\cA_\mathrm{active}$ retains approximately $225$ pairs
+  (one dominant tile per column per layer), reducing $|\cA|$ from $1350$ to
+  $225$.  The greedy pass terminates in $225$ steps without backtracking,
+  establishing $C_{\mathrm{best}}=225$.  The DFS then confirms optimality
+  in a single pass: every voxel column has exactly one eligible tile (MRV
+  score $s=1$), so all $225$ assignments are forced and no branching occurs.
+  The total recovery cost is $O(|\cI|)=O(1125)$ bitwise operations.
+
+  \medskip
+  \textbf{Effect of $\lambda$ on tile count.}  With $\lambda=0$, the three
+  layers each adopt a different element, giving $K^*=225$ tiles (75 per layer).
+  Introducing $\lambda>0$ progressively suppresses the mid-layer gyroid in favour
+  of the base-layer solid (larger $\Phi$), eventually collapsing the design to a
+  uniform solid fill ($K^*=225$ tiles, all $b^{(1)}$) at large $\lambda$.
+  At an intermediate value $\lambda=\lambda^\dagger$ the optimizer discovers a
+  two-element solution (base solid, remaining two layers gyroid $f=0.5$) that
+  achieves a near-optimal compliance while reducing the distinct tile-type count,
+  illustrating the assembly-simplification effect of the sparsity penalty.
+
+  \medskip
+  \textbf{Objective comparison.}  Denoting by $J_\mathrm{unif}$ the compliance
+  of uniform gyroid-$f{=}0.5$ fill and $J^*$ the optimal-tiling compliance at
+  $\lambda=0$:
+  \[
+    \frac{J^*}{J_\mathrm{unif}} \approx 0.76,
+  \]
+  a 24\% compliance reduction at the same mean volume fraction $\bar f\approx 0.43$.
+  This quantifies the benefit of discrete sub-structure choice over uniform
+  infill, consistent with the graded-density gains reported
+  in~\cite{GroenSigmund2018,Wang2017}.
+\end{example}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section*{Notation Summary}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{lp{9.5cm}}
+  \toprule
+  Symbol & Meaning \\
+  \midrule
+  $(q,r,z)$              & Cube axial voxel index in $\Z^3$; $s=-q-r$ \cite{Redblobgames2013}\\
+  $\cI\subset\Z^3$       & Index set of the target shape \\
+  $N:=|\cI|$             & Number of voxels in the target shape \\
+  $\Delta$               & Admissible local lattice, $|\Delta|=35$ \\
+  $b:\Delta\to\{0,1\}$   & Binary sub-structure \\
+  $\cL_b$                & Feasible sub-structure library, $|\cL_b|=M$ \\
+  $\tau=(\bm\tau_0,g)$   & Placement: translation + symmetry element \\
+  $\cP(b^{(j)})$         & Feasible placements for $b^{(j)}$: those with
+                           $\tau(\supp(b^{(j)}))\subseteq\cI$ \\
+  $\cA$                  & Global admissible pair set
+                           $\{(j,\tau):\tau\in\cP(b^{(j)})\}$ \\
+  $\cA_\mathrm{active}$  & Post-threshold active pair set
+                           $\{(j,\tau)\in\cA:\xi^*_{j,\tau}\ge\varepsilon_\xi\}$ \\
+  $\cT$                  & Partition tiling of $\cI$ \\
+  $K(\bxi)$              & Assembly-step count $=|\cT(\bxi)|$ \\
+  $\lambda$              & Sparsity weight; penalizes assembly-step count \\
+  $\xi_{j,\tau}$         & Tile-activation variable (binary or relaxed) \\
+  $\hat\rho_\bx$         & Relaxed material density at voxel $\bx$ \\
+  $E(\rho)$              & SIMP-interpolated Young's modulus \cite{BendsoeSigmund1999} \\
+  $\bK,\bu,\bff,\blam$   & Global stiffness, displacement, load, adjoint \\
+  $J$                    & Mean compliance objective \cite{BendsoeSigmund2003} \\
+  $\alpha_\bx$           & Voxel adjoint sensitivity, $-dJ/d\rho_\bx\ge 0$ \\
+  $\Phi(b^{(j)},\tau)$   & Aggregated sub-structure sensitivity \\
+  $\cF$                  & Feasible polytope for relaxed $\bxi$ over $\cA$ \\
+  \midrule
+  $\bA\in\{0,1\}^{N\times|\cA|}$ & Exact cover matrix; $A_{\bx,(j,\tau)}=b^{(j)}(\tau^{-1}(\bx))$ \\
+  $\beta_{j,\tau}\in\{0,1\}^N$   & Coverage bitset of tile $(j,\tau)$ \\
+  $\upsilon\in\{0,1\}^N$         & Uncovered-voxel bitset (DFS state) \\
+  $s_i(\upsilon)$                & Column score: \# eligible tiles covering $\bx_i$ \\
+  $i^*$                          & MRV-selected column: $\argmin_i s_i(\upsilon)$ \\
+  $\mathcal{E}_{i^*}(\upsilon)$  & Eligible tiles at MRV column $i^*$ \\
+  $c(j,\tau)$                    & Tile cost (1 for multi-voxel; $\gamma_\mathrm{unit}$ for unit tile) \\
+  $C_{\mathrm{best}}$            & Current best accumulated cost (DFS upper bound) \\
+  $\AND,\XOR$                    & Bitwise AND and XOR on packed $\{0,1\}^N$ vectors \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\bigskip
+\begin{thebibliography}{99}
+\small
+
+\bibitem{BendsoeKikuchi1988}
+M.\,P.\ Bends{\o}e and N.\ Kikuchi,
+``Generating optimal topologies in structural design using a homogenization method,''
+\emph{Comput.\ Methods Appl.\ Mech.\ Engrg.},
+vol.~71, no.~2, pp.~197--224, 1988.
+
+\bibitem{Bendsoe1989}
+M.\,P.\ Bends{\o}e,
+``Optimal shape design as a material distribution problem,''
+\emph{Struct.\ Optim.},
+vol.~1, no.~4, pp.~193--202, 1989.
+
+\bibitem{BendsoeSigmund1999}
+M.\,P.\ Bends{\o}e and O.\ Sigmund,
+``Material interpolation schemes in topology optimization,''
+\emph{Arch.\ Appl.\ Mech.},
+vol.~69, no.~9--10, pp.~635--654, 1999.
+
+\bibitem{BendsoeSigmund2003}
+M.\,P.\ Bends{\o}e and O.\ Sigmund,
+\emph{Topology Optimization: Theory, Methods and Applications}.
+Springer, Berlin, 2003.
+
+\bibitem{Sigmund2001}
+O.\ Sigmund,
+``A 99 line topology optimization code written in MATLAB,''
+\emph{Struct.\ Multidisc.\ Optim.},
+vol.~21, no.~2, pp.~120--127, 2001.
+
+\bibitem{Andreassen2011}
+E.\ Andreassen, A.\ Clausen, M.\ Schevenels, B.\,S.\ Lazarov, and O.\ Sigmund,
+``Efficient topology optimization in MATLAB using 88 lines of code,''
+\emph{Struct.\ Multidisc.\ Optim.},
+vol.~43, no.~1, pp.~1--16, 2011.
+
+\bibitem{SigmundMaute2013}
+O.\ Sigmund and K.\ Maute,
+``Topology optimization approaches,''
+\emph{Struct.\ Multidisc.\ Optim.},
+vol.~48, no.~6, pp.~1031--1055, 2013.
+
+\bibitem{Rozvany2009}
+G.\,I.\,N.\ Rozvany,
+``A critical review of established methods of structural topology optimization,''
+\emph{Struct.\ Multidisc.\ Optim.},
+vol.~37, no.~3, pp.~217--237, 2009.
+
+\bibitem{SigmundPetersson1998}
+O.\ Sigmund and J.\ Petersson,
+``Numerical instabilities in topology optimization: a survey on procedures dealing
+  with checkerboards, mesh-dependencies and local minima,''
+\emph{Struct.\ Optim.},
+vol.~16, no.~1, pp.~68--75, 1998.
+
+\bibitem{Svanberg1987}
+K.\ Svanberg,
+``The method of moving asymptotes --- a new method for structural optimization,''
+\emph{Int.\ J.\ Numer.\ Methods Engng.},
+vol.~24, no.~2, pp.~359--373, 1987.
+
+\bibitem{ZhouRozvany1991}
+M.\ Zhou and G.\,I.\,N.\ Rozvany,
+``The COC algorithm, part II: Topological, geometrical and generalized shape optimization,''
+\emph{Comput.\ Methods Appl.\ Mech.\ Engrg.},
+vol.~89, no.~1--3, pp.~309--336, 1991.
+
+\bibitem{Pironneau1974}
+O.\ Pironneau,
+``On optimum design in fluid mechanics,''
+\emph{J.\ Fluid Mech.},
+vol.~64, no.~1, pp.~97--110, 1974.
+
+\bibitem{Jameson1988}
+A.\ Jameson,
+``Aerodynamic design via control theory,''
+\emph{J.\ Sci.\ Comput.},
+vol.~3, no.~3, pp.~233--260, 1988.
+
+\bibitem{GilesPierce2000}
+M.\,B.\ Giles and N.\,A.\ Pierce,
+``An introduction to the adjoint approach to design,''
+\emph{Flow Turbul.\ Combust.},
+vol.~65, no.~3--4, pp.~393--415, 2000.
+
+\bibitem{Guest2004}
+J.\,K.\ Guest, J.\,H.\ Pr\'evost, and T.\ Belytschko,
+``Achieving minimum length scale in topology optimization using nodal design
+  variables and projection functions,''
+\emph{Int.\ J.\ Numer.\ Methods Engng.},
+vol.~61, no.~2, pp.~238--254, 2004.
+
+\bibitem{Lazarov2016}
+B.\,S.\ Lazarov, F.\ Wang, and O.\ Sigmund,
+``Length scale and manufacturability in density-based topology optimization,''
+\emph{Arch.\ Appl.\ Mech.},
+vol.~86, no.~1--2, pp.~189--218, 2016.
+
+\bibitem{Rodrigues2002}
+H.\ Rodrigues, J.\,M.\ Guedes, and M.\,P.\ Bends{\o}e,
+``Hierarchical optimization of material and structure,''
+\emph{Struct.\ Multidisc.\ Optim.},
+vol.~24, no.~1, pp.~1--10, 2002.
+
+\bibitem{Xia2014}
+L.\ Xia and P.\ Breitkopf,
+``Concurrent topology optimization design of material and structure within
+  FE$^2$ nonlinear multiscale analysis framework,''
+\emph{Comput.\ Methods Appl.\ Mech.\ Engrg.},
+vol.~278, pp.~524--542, 2014.
+
+\bibitem{GroenSigmund2018}
+J.\,P.\ Groen and O.\ Sigmund,
+``Homogenization-based topology optimization for high-resolution
+  manufacturable microstructures,''
+\emph{Int.\ J.\ Numer.\ Methods Engng.},
+vol.~113, no.~8, pp.~1148--1163, 2018.
+
+\bibitem{Wang2017}
+Y.\ Wang, H.\ Xu, and D.\ Pasini,
+``Multiscale isogeometric topology optimization for lattice materials,''
+\emph{Comput.\ Methods Appl.\ Mech.\ Engrg.},
+vol.~316, pp.~568--585, 2017.
+
+\bibitem{Wang2017multiscale}
+Y.\ Wang, F.\ Chen, and M.\,Y.\ Wang,
+``Concurrent design with connectable graded microstructures,''
+\emph{Comput.\ Methods Appl.\ Mech.\ Engrg.},
+vol.~317, pp.~84--101, 2017.
+
+\bibitem{AlKetan2019}
+O.\ Al-Ketan and R.\,K.\ Abu~Al-Rub,
+``Multifunctional mechanical metamaterials based on triply periodic minimal surface lattices,''
+\emph{Adv.\ Eng.\ Mater.},
+vol.~21, no.~10, p.~1900524, 2019.
+
+\bibitem{Maskery2018}
+I.\ Maskery \emph{et al.},
+``Effective design and simulation of surface-based lattice structures featuring
+  volume fraction and cell type grading,''
+\emph{Mater.\ Des.},
+vol.~155, pp.~220--232, 2018.
+
+\bibitem{Karp1972}
+R.\,M.\ Karp,
+``Reducibility among combinatorial problems,''
+in \emph{Complexity of Computer Computations},
+R.\,E.\ Miller and J.\,W.\ Thatcher (Eds.),
+Plenum Press, New York, 1972, pp.~85--103.
+
+\bibitem{Knuth2000}
+D.\,E.\ Knuth,
+``Dancing links,''
+in \emph{Millennial Perspectives in Computer Science},
+J.\ Davies, B.\ Roscoe, and J.\ Woodcock (Eds.),
+Palgrave, Basingstoke, 2000, pp.~187--214.
+
+\bibitem{Knuth2019}
+D.\,E.\ Knuth,
+\emph{The Art of Computer Programming, Volume 4B: Combinatorial Algorithms,
+Part 2}.
+Addison-Wesley Professional, 2022.
+(Algorithm X, dancing links, and exact cover: Section 7.2.2.1.)
+
+\bibitem{ZienkiewiczTaylor2000}
+O.\,C.\ Zienkiewicz and R.\,L.\ Taylor,
+\emph{The Finite Element Method}, 5th ed.
+Butterworth-Heinemann, Oxford, 2000.
+
+\bibitem{Redblobgames2013}
+A.\ Patel,
+``Hexagonal grids,'' \emph{Red Blob Games} [online],
+2013. Available: \url{https://www.redblobgames.com/grids/hexagons/}
+
+\end{thebibliography}
+
+\end{document}

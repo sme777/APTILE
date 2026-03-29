@@ -1,0 +1,138 @@
+{
+  "global_assembly": {
+    "building_blocks": null,
+    "ignore_generation": false,
+    "repulsive_type": "X",
+    "bond_families": {
+      "STD": {
+        "bonds_attractive": 5,
+        "bonds_neutral": 4,
+        "bonds_repulsive": 0,
+        "max_xy_overlap": 0.2,
+        "z_bonds": 6
+      }
+    },
+    "bond_map": {
+      "M1": {
+        "S1": [
+          "M6",
+          "STD"
+        ],
+        "S3": [
+          "M2",
+          "STD"
+        ]
+      },
+      "M2": {
+        "S2": [
+          "M3",
+          "STD"
+        ],
+        "S6": [
+          "M1",
+          "STD"
+        ]
+      },
+      "M3": {
+        "S1": [
+          "M4",
+          "STD"
+        ],
+        "S5": [
+          "M2",
+          "STD"
+        ]
+      },
+      "M4": {
+        "S4": [
+          "M3",
+          "STD"
+        ],
+        "S6": [
+          "M5",
+          "STD"
+        ]
+      },
+      "M5": {
+        "S3": [
+          "M4",
+          "STD"
+        ],
+        "S5": [
+          "M6",
+          "STD"
+        ]
+      },
+      "M6": {
+        "S2": [
+          "M5",
+          "STD"
+        ],
+        "S4": [
+          "M1",
+          "STD"
+        ]
+      },
+      "M7": {
+        "S1": [
+          "M12",
+          "STD"
+        ],
+        "S3": [
+          "M8",
+          "STD"
+        ]
+      },
+      "M8": {
+        "S2": [
+          "M9",
+          "STD"
+        ],
+        "S6": [
+          "M7",
+          "STD"
+        ]
+      },
+      "M9": {
+        "S1": [
+          "M10",
+          "STD"
+        ],
+        "S5": [
+          "M8",
+          "STD"
+        ]
+      },
+      "M10": {
+        "S4": [
+          "M9",
+          "STD"
+        ],
+        "S6": [
+          "M11",
+          "STD"
+        ]
+      },
+      "M11": {
+        "S3": [
+          "M10",
+          "STD"
+        ],
+        "S5": [
+          "M12",
+          "STD"
+        ]
+      },
+      "M12": {
+        "S2": [
+          "M11",
+          "STD"
+        ],
+        "S4": [
+          "M7",
+          "STD"
+        ]
+      }
+    }
+  }
+}

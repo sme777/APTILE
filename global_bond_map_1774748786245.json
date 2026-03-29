@@ -1,0 +1,78 @@
+{
+  "global_assembly": {
+    "building_blocks": null,
+    "ignore_generation": false,
+    "repulsive_type": "X",
+    "bond_families": {
+      "STD": {
+        "bonds_attractive": 5,
+        "bonds_neutral": 4,
+        "bonds_repulsive": 0,
+        "max_xy_overlap": 0.2,
+        "z_bonds": 6
+      }
+    },
+    "bond_map": {
+      "M1": {
+        "S1": [
+          "M6",
+          "STD"
+        ],
+        "S3": [
+          "M2",
+          "STD"
+        ]
+      },
+      "M2": {
+        "S2": [
+          "M3",
+          "STD"
+        ],
+        "S6": [
+          "M1",
+          "STD"
+        ]
+      },
+      "M3": {
+        "S1": [
+          "M4",
+          "STD"
+        ],
+        "S5": [
+          "M2",
+          "STD"
+        ]
+      },
+      "M4": {
+        "S4": [
+          "M3",
+          "STD"
+        ],
+        "S6": [
+          "M5",
+          "STD"
+        ]
+      },
+      "M5": {
+        "S3": [
+          "M4",
+          "STD"
+        ],
+        "S5": [
+          "M6",
+          "STD"
+        ]
+      },
+      "M6": {
+        "S2": [
+          "M5",
+          "STD"
+        ],
+        "S4": [
+          "M1",
+          "STD"
+        ]
+      }
+    }
+  }
+}

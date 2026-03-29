@@ -1,0 +1,290 @@
+{
+  "shape": "dumbbell",
+  "n_voxels": 12,
+  "n_solid": 12,
+  "n_tiles": 12,
+  "compliance": 1875000.3125,
+  "lambda": 0.005,
+  "S": 1,
+  "Nz": 2,
+  "tiling": [
+    {
+      "tile": 1,
+      "element": "unit",
+      "vf": 0.071,
+      "anchor": [
+        0,
+        0,
+        4
+      ],
+      "solid_in_shape": 1
+    },
+    {
+      "tile": 2,
+      "element": "unit",
+      "vf": 0.071,
+      "anchor": [
+        0,
+        0,
+        1
+      ],
+      "solid_in_shape": 1
+    },
+    {
+      "tile": 3,
+      "element": "unit",
+      "vf": 0.071,
+      "anchor": [
+        0,
+        0,
+        3
+      ],
+      "solid_in_shape": 1
+    },
+    {
+      "tile": 4,
+      "element": "unit",
+      "vf": 0.071,
+      "anchor": [
+        0,
+        0,
+        2
+      ],
+      "solid_in_shape": 1
+    },
+    {
+      "tile": 5,
+      "element": "unit",
+      "vf": 0.071,
+      "anchor": [
+        0,
+        0,
+        5
+      ],
+      "solid_in_shape": 1
+    },
+    {
+      "tile": 6,
+      "element": "unit",
+      "vf": 0.071,
+      "anchor": [
+        0,
+        0,
+        0
+      ],
+      "solid_in_shape": 1
+    },
+    {
+      "tile": 7,
+      "element": "unit",
+      "vf": 0.071,
+      "anchor": [
+        1,
+        0,
+        5
+      ],
+      "solid_in_shape": 1
+    },
+    {
+      "tile": 8,
+      "element": "unit",
+      "vf": 0.071,
+      "anchor": [
+        0,
+        1,
+        5
+      ],
+      "solid_in_shape": 1
+    },
+    {
+      "tile": 9,
+      "element": "unit",
+      "vf": 0.071,
+      "anchor": [
+        -1,
+        1,
+        5
+      ],
+      "solid_in_shape": 1
+    },
+    {
+      "tile": 10,
+      "element": "unit",
+      "vf": 0.071,
+      "anchor": [
+        0,
+        -1,
+        0
+      ],
+      "solid_in_shape": 1
+    },
+    {
+      "tile": 11,
+      "element": "unit",
+      "vf": 0.071,
+      "anchor": [
+        -1,
+        1,
+        0
+      ],
+      "solid_in_shape": 1
+    },
+    {
+      "tile": 12,
+      "element": "unit",
+      "vf": 0.071,
+      "anchor": [
+        -1,
+        0,
+        0
+      ],
+      "solid_in_shape": 1
+    }
+  ],
+  "connectivity": {
+    "M1": {
+      "S1": [
+        "M4",
+        "STD"
+      ],
+      "S2": [
+        "M3",
+        "STD"
+      ],
+      "S6": [
+        "M2",
+        "STD"
+      ]
+    },
+    "M2": {
+      "S2": [
+        "M4",
+        "STD"
+      ],
+      "S3": [
+        "M1",
+        "STD"
+      ]
+    },
+    "M3": {
+      "S5": [
+        "M1",
+        "STD"
+      ],
+      "S6": [
+        "M4",
+        "STD"
+      ]
+    },
+    "M4": {
+      "S3": [
+        "M3",
+        "STD"
+      ],
+      "S4": [
+        "M1",
+        "STD"
+      ],
+      "S5": [
+        "M2",
+        "STD"
+      ],
+      "ZU": [
+        "M5",
+        "STD"
+      ]
+    },
+    "M5": {
+      "ZU": [
+        "M6",
+        "STD"
+      ],
+      "ZD": [
+        "M4",
+        "STD"
+      ]
+    },
+    "M6": {
+      "ZU": [
+        "M7",
+        "STD"
+      ],
+      "ZD": [
+        "M5",
+        "STD"
+      ]
+    },
+    "M7": {
+      "ZU": [
+        "M8",
+        "STD"
+      ],
+      "ZD": [
+        "M6",
+        "STD"
+      ]
+    },
+    "M8": {
+      "ZU": [
+        "M10",
+        "STD"
+      ],
+      "ZD": [
+        "M7",
+        "STD"
+      ]
+    },
+    "M9": {
+      "S1": [
+        "M11",
+        "STD"
+      ],
+      "S2": [
+        "M10",
+        "STD"
+      ]
+    },
+    "M10": {
+      "S1": [
+        "M12",
+        "STD"
+      ],
+      "S5": [
+        "M9",
+        "STD"
+      ],
+      "S6": [
+        "M11",
+        "STD"
+      ],
+      "ZD": [
+        "M8",
+        "STD"
+      ]
+    },
+    "M11": {
+      "S2": [
+        "M12",
+        "STD"
+      ],
+      "S3": [
+        "M10",
+        "STD"
+      ],
+      "S4": [
+        "M9",
+        "STD"
+      ]
+    },
+    "M12": {
+      "S4": [
+        "M10",
+        "STD"
+      ],
+      "S5": [
+        "M11",
+        "STD"
+      ]
+    }
+  }
+}

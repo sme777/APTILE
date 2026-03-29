@@ -1,0 +1,85 @@
+{
+    "tile_11": {
+        "building_blocks": null,
+        "ignore_generation": false,
+        "repulsive_type": "X",
+        "bond_families": {
+            "STD": {
+                "bonds_attractive": 5,
+                "bonds_neutral": 3,
+                "bonds_repulsive": 0,
+                "min_xy_fe": 0,
+                "max_xy_fe": 200,
+                "max_xy_overlap": 0.2,
+                "xy_trials": 10,
+                "z_bonds": 6,
+                "min_z_fe": 0,
+                "max_z_fe": 200,
+                "max_z_overlap": 0.0,
+                "z_trials": 1
+            }
+        },
+        "bond_map": {
+            "M40": {
+                "S2": [
+                    "M43",
+                    "STD"
+                ],
+                "S5": [
+                    "M38",
+                    "STD"
+                ],
+                "ZU": [
+                    "M52",
+                    "STD"
+                ],
+                "ZD": [
+                    "M28",
+                    "STD"
+                ]
+            },
+            "M48": {
+                "S1": [
+                    "M50",
+                    "STD"
+                ],
+                "S4": [
+                    "M46",
+                    "STD"
+                ],
+                "ZD": [
+                    "M36",
+                    "STD"
+                ]
+            },
+            "M50": {
+                "S2": [
+                    "M52",
+                    "STD"
+                ],
+                "S4": [
+                    "M48",
+                    "STD"
+                ],
+                "ZD": [
+                    "M38",
+                    "STD"
+                ]
+            },
+            "M52": {
+                "S2": [
+                    "M55",
+                    "STD"
+                ],
+                "S5": [
+                    "M50",
+                    "STD"
+                ],
+                "ZD": [
+                    "M40",
+                    "STD"
+                ]
+            }
+        }
+    }
+}
