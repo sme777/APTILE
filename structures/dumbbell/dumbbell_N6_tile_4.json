@@ -1,5 +1,5 @@
 {
-    "tile_1": {
+    "tile_4": {
         "building_blocks": null,
         "ignore_generation": false,
         "repulsive_type": "X",
@@ -48,47 +48,17 @@
                     "STD"
                 ]
             },
-            "M14": {
-                "S1": [
-                    "M17",
-                    "STD"
-                ],
-                "S5": [
-                    "M12",
-                    "STD"
-                ],
-                "S6": [
-                    "M15",
-                    "STD"
-                ]
-            },
-            "M15": {
-                "S1": [
+            "M16": {
+                "S2": [
                     "M18",
                     "STD"
                 ],
-                "S2": [
-                    "M17",
-                    "STD"
-                ],
                 "S3": [
-                    "M14",
+                    "M15",
                     "STD"
                 ],
                 "S4": [
-                    "M12",
-                    "STD"
-                ],
-                "S5": [
                     "M13",
-                    "STD"
-                ],
-                "S6": [
-                    "M16",
-                    "STD"
-                ],
-                "ZD": [
-                    "M11",
                     "STD"
                 ]
             }

@@ -1060,14 +1060,15 @@ if __name__ == "__main__":
     else:
         # ── Built-in examples ──────────────────────────────────────────────
         examples = [
-            (make_dumbbell(),                "dumbbell", 0.005, 30, 1, 3),
-            (make_tube(radius=2, height=6),  "tube",     0.010, 25, 1, 3),
-            (make_pillar(width=2, height=6), "pillar",   0.005, 25, 1, 3),
+            (make_dumbbell(),                "dumbbell", 0.005, 30),
+            (make_tube(radius=2, height=6),  "tube",     0.010, 25),
+            (make_pillar(width=2, height=6), "pillar",   0.005, 25),
         ]
         all_results: dict = {}
-        for shape, name, lam, n_iter, S, Nz in examples:
+        for shape, name, lam, n_iter in examples:
             r = run(shape, name, lam=lam, n_iter=n_iter,
-                    S=S, Nz=Nz, verbose=verbose)
+                    S=args.S, Nz=args.Nz,
+                    unit_penalty=args.unit_penalty, verbose=verbose)
             all_results[name] = r
             out_path = f"result_{name}.json"
             with open(out_path, "w") as fh:

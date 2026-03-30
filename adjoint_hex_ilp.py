@@ -480,7 +480,7 @@ def run(
         lam:          float = 0.01,
         n_iter:       int   = 30,
         S:            int   = 1,
-        Nz:           int   = 5,
+        Nz:           int   = 6,
         xi_thresh:    float = 1e-4,
         unit_penalty: int   = 5,
         time_limit:   float = 60.0,
@@ -635,14 +635,17 @@ if __name__ == "__main__":
 
     else:
         examples = [
-            (make_dumbbell(),                "dumbbell", 0.005, 30, 1, 3),
-            (make_tube(radius=2, height=6),  "tube",     0.010, 25, 1, 3),
-            (make_pillar(width=2, height=6), "pillar",   0.005, 25, 1, 3),
+            (make_dumbbell(),                "dumbbell", 0.005, 30),
+            (make_tube(radius=2, height=6),  "tube",     0.010, 25),
+            (make_pillar(width=2, height=6), "pillar",   0.005, 25),
         ]
         all_results: dict = {}
-        for shape, name, lam, n_iter, S, Nz in examples:
+        for shape, name, lam, n_iter in examples:
             r = run(shape, name, lam=lam, n_iter=n_iter,
-                    S=S, Nz=Nz, time_limit=time_limit, verbose=verbose)
+                    S=args.S, Nz=args.Nz,
+                    xi_thresh=args.xi_thresh,
+                    unit_penalty=args.unit_penalty,
+                    time_limit=time_limit, verbose=verbose)
             all_results[name] = r
             out_path = f"result_{name}_ilp.json"
             with open(out_path, "w") as fh:

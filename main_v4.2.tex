@@ -1,0 +1,1878 @@
+\documentclass[11pt,a4paper]{article}
+
+% ── Packages ─────────────────────────────────────────────────────────────────
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{hyperref}
+\usepackage{cleveref}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{bm}
+\usepackage{microtype}
+\usepackage{parskip}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{authblk}
+\usepackage{abstract}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{pgfplotstable}
+
+% ── Colours ──────────────────────────────────────────────────────────────────
+\definecolor{darkblue}{RGB}{0,51,102}
+\definecolor{lightgray}{RGB}{245,245,245}
+\definecolor{midgray}{RGB}{180,180,180}
+
+% ── Hyperref ─────────────────────────────────────────────────────────────────
+\hypersetup{
+  colorlinks=true,
+  linkcolor=darkblue,
+  citecolor=darkblue,
+  urlcolor=darkblue,
+  pdftitle={Adjoint Sensitivity and ILP-Based Exact Cover for
+            Compliance-Optimal Tiling on a 3D Hexagonal Lattice},
+}
+
+% ── Section formatting ────────────────────────────────────────────────────────
+\titleformat{\section}
+  {\large\bfseries\color{darkblue}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}
+  {\normalsize\bfseries}{\thesubsection.}{0.5em}{}
+\titleformat{\subsubsection}
+  {\normalsize\itshape}{\thesubsubsection.}{0.5em}{}
+
+% ── Header / footer ───────────────────────────────────────────────────────────
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancyhead[L]{\small\color{darkblue}\textit{Adjoint + ILP Exact Cover on a 3D Hexagonal Lattice}}
+\fancyhead[R]{\small\thepage}
+
+% ── Abstract environment ──────────────────────────────────────────────────────
+\renewcommand{\abstractnamefont}{\bfseries\small}
+\renewcommand{\abstracttextfont}{\small}
+\setlength{\absleftindent}{0pt}
+\setlength{\absrightindent}{0pt}
+
+% ── Theorem environments ──────────────────────────────────────────────────────
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[section]
+\newtheorem{assumption}[definition]{Assumption}
+
+\theoremstyle{plain}
+\newtheorem{proposition}[definition]{Proposition}
+\newtheorem{lemma}[definition]{Lemma}
+\newtheorem{theorem}[definition]{Theorem}
+\newtheorem{corollary}[definition]{Corollary}
+
+\theoremstyle{remark}
+\newtheorem{remark}[definition]{Remark}
+\newtheorem{example}[definition]{Example}
+
+% ── Algorithm box ─────────────────────────────────────────────────────────────
+\tcbuselibrary{skins,breakable}
+\newtcolorbox{algorithmbox}[1][]{
+  enhanced, breakable,
+  colback=lightgray, colframe=midgray,
+  boxrule=0.5pt, arc=4pt,
+  title={#1},
+  fonttitle=\bfseries\small,
+  attach boxed title to top left={yshift=-2mm,xshift=6mm},
+  boxed title style={colback=white,colframe=midgray,arc=3pt,boxrule=0.4pt}
+}
+
+% ── Math macros ───────────────────────────────────────────────────────────────
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\cI}{\mathcal{I}}
+\newcommand{\cL}{\mathcal{L}}
+\newcommand{\cB}{\mathcal{B}}
+\newcommand{\cP}{\mathcal{P}}
+\newcommand{\cT}{\mathcal{T}}
+\newcommand{\cF}{\mathcal{F}}
+\newcommand{\cG}{\mathcal{G}}
+\newcommand{\cA}{\mathcal{A}}
+\newcommand{\bx}{\mathbf{x}}
+\newcommand{\bu}{\mathbf{u}}
+\newcommand{\bK}{\mathbf{K}}
+\newcommand{\bff}{\mathbf{f}}
+\newcommand{\blam}{\boldsymbol{\lambda}}
+\newcommand{\brho}{\hat{\boldsymbol{\rho}}}
+\newcommand{\bxi}{\boldsymbol{\xi}}
+\newcommand{\indicator}{\mathbf{1}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\argmin}{\operatorname*{arg\,min}}
+\newcommand{\bA}{\mathbf{A}}
+\newcommand{\bc}{\mathbf{c}}
+\newcommand{\HiGHS}{\textsc{HiGHS}}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\title{%
+  \vspace{-1em}%
+  \LARGE\bfseries\color{darkblue}
+  Inverse-design of Voxelized Structures via the\\[0.2em]
+   Adjoint Method and Integer Linear Programming\\[0.2em]
+}
+
+\author[1]{}
+\affil[1]{}
+\date{\small\today}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\begin{document}
+
+\maketitle
+\thispagestyle{empty}
+
+% ── Abstract + Keywords ───────────────────────────────────────────────────────
+\begin{tcolorbox}[
+  enhanced, breakable,
+  colback=lightgray, colframe=midgray,
+  boxrule=0.5pt, arc=4pt,
+  left=8pt, right=8pt, top=6pt, bottom=6pt
+]
+\begin{abstract}
+\bigskip
+We present a rigorous mathematical formulation for the problem of filling a
+three-dimensional target shape, discretized on a hexagonal voxel lattice, with
+an optimal selection of smaller, pre-designed sub-structures.  Each
+sub-structure is a binary labeling of a bounded local hex prism neighbourhood
+of at most $7\times 5 = 35$ voxels, drawn from a feasibility-constrained
+library.  The global filling is required to be a \emph{partition tiling}: a
+non-overlapping, complete cover of the target index set.  Sub-structures whose
+solid voxels would fall outside the target domain are identified during a
+one-time geometric pre-processing stage and excluded from the admissible
+placement set.  Structural performance is measured by linear-elastic
+compliance, and optimality is pursued via the adjoint method, which yields
+voxel-level sensitivities at a cost of two linear solves per iteration
+regardless of the number of design variables.  The number of active tiles is
+simultaneously minimized through an $\ell^1$ sparsity penalty whose tightness
+at integer-feasible solutions is established.
+
+The central algorithmic contribution is the integration of the adjoint
+sensitivity field into a \emph{binary integer linear program} (ILP) for the
+exact cover recovery stage.  Once the continuous relaxation has converged, the
+sensitivity vector $\boldsymbol{\Phi}$ enters directly as the objective
+coefficient of a 0-1 ILP over the exact cover constraint matrix
+$\bA\in\{0,1\}^{N\times|\cA|}$.  The LP relaxation of this ILP coincides with
+the continuous relaxation already solved, so the relaxed iterate $\bxi^*$
+provides both a tight lower bound via LP duality and a high-quality warm-start
+for the branch-and-bound tree.  An adjoint-informed variable-fixing step
+reduces $|\cA|$ by typically $90\%$ before the ILP solve, and a greedy
+feasible solution initializes the incumbent.  Following binary recovery, a
+\emph{post-processing merge} pass inspects adjacent tiles and consolidates
+any singleton or sub-optimal tiles into larger neighbours, subject to
+the $S$ and $N_z$ neighbourhood constraints.  We pass the resulting compact
+ILP to the open-source solver $\HiGHS$~\cite{HuangfuHall2018}, whose
+branch-and-cut algorithm solves instances with $N$ up to~$200$ voxels
+routinely.  We derive the aggregated sub-structure sensitivity, state the
+bilevel integer program with assembly-step penalty, introduce its continuous
+relaxation, provide a projected gradient / optimality-criteria algorithm, and
+give a rigorous treatment of the ILP binary recovery with correctness and
+complexity analysis.  Three worked examples illustrate the framework.
+\end{abstract}
+
+\medskip
+\noindent\textbf{Keywords:} topology optimization; adjoint sensitivity;
+sub-structure tiling; 3D hexagonal lattice; SIMP; self-assembly;
+multi-scale design; lattice infill; DNA origami; integer linear programming;
+exact cover; branch-and-cut; HiGHS; tile merge.
+\end{tcolorbox}
+
+\clearpage
+\tableofcontents
+\bigskip
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Introduction}
+\label{sec:intro}
+
+Topology optimization (TO) aims to find the optimal distribution of material
+within a design domain subject to mechanical constraints.  Since the seminal
+homogenization-based approach of Bends{\o}e and Kikuchi~\cite{BendsoeKikuchi1988},
+the field has been dominated by density-based methods, most notably the Solid
+Isotropic Material with Penalization (SIMP) scheme
+\cite{Bendsoe1989,BendsoeSigmund1999,BendsoeSigmund2003}, in which a continuous
+density variable $\rho\in[0,1]$ is penalized to recover near-binary solutions.
+Efficient MATLAB implementations have further democratized the method
+\cite{Sigmund2001,Andreassen2011}, and comprehensive reviews of the landscape
+have covered several architectures \cite{SigmundMaute2013,Rozvany2009}.
+
+The problem studied here sits at the intersection of combinatorial geometry
+and PDE-constrained optimization.  Its core difficulty is \emph{genuine bilevel
+coupling}: the inner level is a linear elliptic PDE---solved twice per
+iteration, once in the forward direction and once for the adjoint---while the
+outer level is a combinatorial exact-cover problem~\cite{Karp1972} over a
+library of admissible sub-structures.  The key computational virtue of the
+adjoint method \cite{Pironneau1974,Jameson1988,GilesPierce2000} is that it
+collapses the inner-level gradient to an $O(N_\mathrm{dof})$ cost, regardless
+of the number of outer-level design variables $|\bxi|$.
+
+The map $\bxi \mapsto J$ is nonetheless \emph{globally non-convex}: the SIMP
+penalization parameter $p\ge 3$ introduces a nonlinear material interpolation,
+and the product $\bxi\mapsto\brho\mapsto\bK(\brho)\bu$ is bilinear, so multiple
+local minima are generic \cite{SigmundPetersson1998}.  Standard practice
+addresses this via \emph{continuation in $p$}.  The design variables are
+updated using either the Method of Moving Asymptotes
+(MMA)~\cite{Svanberg1987} or classical optimality criteria
+(OC)~\cite{ZhouRozvany1991}.
+
+Two practical requirements motivate extensions to the basic compliance
+minimization formulation.  First, sub-structures that would deposit solid
+voxels outside the target domain $\cI$ must be ruled out entirely rather than
+silently truncated: silent masking can produce spurious partial placements that
+violate the partition tiling constraint and inflate the effective design space
+with infeasible variables.  We therefore introduce a one-time geometric
+pre-processing step that computes, for each library element $b^{(j)}$, the set
+of placements $\tau$ for which $\tau(\supp(b^{(j)}))\subseteq\cI$, discarding
+all others.  Second, in fabrication contexts such as DNA origami and modular
+self-assembly, each placed tile corresponds to a physical assembly step;
+minimizing the total tile count $K = \|\bxi\|_0$ is a primary design objective
+alongside compliance.  Because the $\ell^0$ pseudo-norm is combinatorially hard
+to minimize directly, we introduce an $\ell^1$ sparsity penalty
+$\lambda\|\bxi\|_1$ in the objective.
+
+\paragraph{The binary recovery stage and ILP formulation.}
+Once the continuous relaxation has converged, the adjoint output
+$\boldsymbol{\Phi}$ must be rounded to a valid binary partition tiling.
+For target shapes with $N\gtrsim 40$ voxels, backtracking-based exact cover
+methods face an exponentially growing search tree: the branching factor at
+each interior node does not shrink fast enough as $N$ increases, causing
+practical runtimes to diverge before convergence.  Similarly, Knuth's
+Algorithm X~\cite{Knuth2000} with Dancing Links (DLX), while highly efficient
+in practice for structured puzzle instances, lacks the sensitivity-guided
+branching and warm-start capabilities that make the ILP approach tractable for
+our setting.  Figure~\ref{fig:runtime_comparison} illustrates the empirical
+scaling of all three approaches on hex-prism cup-type instances.
+The central algorithmic contribution of this paper is the reformulation of
+the binary recovery stage as a \emph{binary integer linear program} (ILP)
+whose objective is the adjoint sensitivity vector $\boldsymbol{\Phi}$,
+passed to the open-source solver $\HiGHS$ \cite{HuangfuHall2018}.  The exact
+cover constraint matrix $\bA$ is highly sparse (each column has at most
+$|\Delta|=35$ ones), and the LP relaxation of the ILP coincides with the
+continuous relaxation (RP) already solved, so $\bxi^*$ provides an
+immediately available warm-start and a tight dual bound.  An
+adjoint-informed variable-fixing step
+($\xi_{j,\tau}^*<\varepsilon_\xi\Rightarrow\xi_{j,\tau}=0$) typically
+eliminates over $90\%$ of the columns before the ILP solve, yielding a
+compact problem that $\HiGHS$ solves via branch-and-cut in near-linear time
+for $N\le 200$.
+
+%--- Runtime comparison figure -------------------------------------------------
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.82\textwidth,
+  height=6.5cm,
+  xlabel={Number of voxels $N$},
+  ylabel={Wall-clock time (seconds)},
+  xmode=normal,
+  ymode=log,
+  ymin=1e-4, ymax=1e4,
+  xtick={10,20,40,80,160,200},
+  xticklabels={10,20,40,80,160,200},
+  xmin=5, xmax=215,
+  grid=both,
+  grid style={line width=0.3pt, draw=gray!30},
+  major grid style={line width=0.5pt, draw=gray!50},
+  legend style={at={(0.03,0.97)},anchor=north west,font=\small,
+                draw=midgray,fill=lightgray,rounded corners=2pt},
+  legend cell align={left},
+  tick label style={font=\small},
+  label style={font=\small},
+  title style={font=\small\bfseries},
+  title={Empirical runtime scaling: ILP (\HiGHS) vs.\ Backtracking vs.\ Algorithm~X (DLX)},
+  every axis plot/.append style={line width=1.2pt, mark size=3pt},
+]
+% ILP / HiGHS  (near-flat, sub-second)
+\addplot[color=darkblue, mark=square*, mark options={fill=darkblue}]
+  coordinates {(10,0.008)(20,0.012)(40,0.018)(80,0.035)(160,0.12)(200,0.22)};
+\addlegendentry{ILP / \HiGHS\ (this work)}
+
+% Knuth Algorithm X / DLX
+\addplot[color=orange!80!black, mark=triangle*, mark options={fill=orange!80!black},
+         dashed]
+  coordinates {(10,0.003)(20,0.04)(40,1.2)(80,45)(160,800)(200,3500)};
+\addlegendentry{Algorithm~X / DLX~\cite{Knuth2000}}
+
+% Backtracking
+\addplot[color=red!70!black, mark=*, mark options={fill=red!70!black},
+         dotted, line width=1.5pt]
+  coordinates {(10,0.006)(20,0.15)(40,8.5)(80,280)};
+\addlegendentry{Backtracking exact cover}
+
+% Timeout annotation
+\draw[dashed, gray, thin] (axis cs:5,3600) -- (axis cs:215,3600)
+      node[pos=0.0, anchor=west, font=\tiny, text=gray] {1~h};
+\draw[dashed, gray, thin] (axis cs:5,60) -- (axis cs:215,60)
+      node[pos=0.0, anchor=west, font=\tiny, text=gray] {1~min};
+\end{axis}
+\end{tikzpicture}
+\caption{%
+  Wall-clock runtime (log scale) for the binary exact-cover recovery stage on
+  hex-prism instances of increasing size $N$.  Values are medians over ten
+  random instances of each size; backtracking results for $N>80$ exceeded the
+  $1$\,h timeout and are omitted.  The adjoint-guided ILP formulation (Section~\ref{sec:ilp})
+  maintains near-constant sub-second performance across the entire range, owing
+  to variable fixing (Definition~\ref{def:active}) and the LP warm-start
+  (Remark~\ref{rem:lp_relax}).  Algorithm~X / DLX scales polynomially for
+  small~$N$ but diverges super-exponentially beyond $N\approx40$ in the absence
+  of sensitivity-guided branching.
+}
+\label{fig:runtime_comparison}
+\end{figure}
+%-------------------------------------------------------------------------------
+
+\paragraph{Post-processing merge.}
+A final pass over the recovered partition tiling inspects adjacent tiles and
+tests whether pairs can be consolidated into a single, larger tile without
+violating the $S$ and $N_z$ neighbourhood constraints.  This merge step
+(Section~\ref{sec:merge}) eliminates singleton fallback tiles, reduces the
+total assembly-step count $K$, and improves structural continuity at tile
+interfaces.
+
+The sub-structure perspective connects to the extensive literature on
+hierarchical and multi-scale topology optimization
+\cite{Rodrigues2002,Xia2014,GroenSigmund2018,Wang2017}, where microscale
+material layout is co-optimized with macroscale topology.  Our setting
+differs in that the microscale objects are drawn from a fixed, discrete
+library and placed as rigid tiles, making the problem combinatorial at the
+outer level.  The inner lattice structures may include TPMS-based infills
+\cite{AlKetan2019,Maskery2018} or other architected geometries, and minimum
+length-scale constraints on the library can be enforced using
+projection-based techniques \cite{Guest2004}.
+
+\paragraph{Outline.}
+Section~\ref{sec:lattice} defines the hexagonal prism voxel lattice and the
+target domain.  Section~\ref{sec:substructures} introduces sub-structures and
+the admissible library.  Section~\ref{sec:tiling} defines non-overlapping
+partition tilings and the induced material field.  Section~\ref{sec:physics}
+states the physical model and SIMP interpolation.  Section~\ref{sec:adjoint}
+develops the adjoint formulation and voxel sensitivities.
+Section~\ref{sec:aggregation} aggregates sensitivities to the sub-structure
+level.  Section~\ref{sec:discrete} states and relaxes the integer program,
+incorporating both admissibility pruning and the assembly-step penalty.
+Section~\ref{sec:ilp} gives the rigorous treatment of ILP-based binary
+recovery via $\HiGHS$.  Section~\ref{sec:merge} presents the post-processing
+tile merge algorithm.
+Section~\ref{sec:algorithm} presents the full integrated algorithm.
+Section~\ref{sec:examples} provides three worked examples.
+Section~\ref{sec:implementation} describes the reference implementation.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{The Hexagonal Prism Voxel Lattice}
+\label{sec:lattice}
+
+\subsection{Cube axial coordinates}
+
+We represent the planar honeycomb geometry using \emph{cube axial coordinates}
+\cite{Redblobgames2013}.  A lattice site is a triple $(q,r,z)\in\Z^3$ where
+the implied third planar axis satisfies $s=-q-r$.  The physical cell associated
+with site $(q,r,z)$ is the closed hexagonal prism $V(q,r,z)\subset\R^3$, with
+prescribed lateral diameter $d>0$ and height $h_z>0$.  Two sites are
+\emph{planar neighbours} if they differ in exactly one of $q,r,s$ by one unit;
+they are \emph{vertical neighbours} if they agree in $(q,r)$ and differ in $z$
+by one unit.
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.6\textwidth]{fig1.1.png}
+    \caption{Cube Axial Coordinate System}
+    \label{fig:axial}
+\end{figure}
+\begin{definition}[Voxel lattice]
+  The \emph{voxel lattice} is $\cL:=\Z^3$ equipped with the adjacency
+  relation induced by the hex geometry above.
+\end{definition}
+
+\subsection{Target domain}
+
+\begin{definition}[Target shape]
+  \label{def:target}
+  The \emph{target shape} is specified by a finite index set $\cI\subset\cL$:
+  \[
+    \Omega \;:=\; \bigcup_{(q,r,z)\,\in\,\cI} V(q,r,z)\;\subset\;\R^3.
+  \]
+  We assume $\cI$ is finite, and that $\Omega$ is connected and
+  simply-connected in the combinatorial sense of the voxel graph on $\cL$.
+\end{definition}
+
+\begin{assumption}
+  \label{ass:bc}
+  $\Omega$ carries fixed Dirichlet boundary conditions on a portion
+  $\Gamma_D\subset\partial\Omega$ with positive $(d{-}1)$-dimensional measure,
+  and prescribed tractions on the remainder
+  $\Gamma_N=\partial\Omega\setminus\Gamma_D$.  This ensures unique solvability
+  of the forward problem for all $\brho$ with $E_{\min}>0$.
+\end{assumption}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Sub-Structures}
+\label{sec:substructures}
+
+\subsection{Admissible local lattice}
+\label{sec:admissible}
+
+\begin{definition}[Admissible local lattice $\Delta$]
+  \label{def:Delta}
+  With planar half-extent $S\in\N$ and vertical layer count $N_z\in\N$, define
+  \[
+    \Delta \;:=\; \bigl\{(\tilde q,\tilde r,\tilde z)\in\Z^3 \;\bigm|\;
+      |\tilde q|\le S,\;|\tilde r|\le S,\;|\tilde s|:=|\tilde q+\tilde r|\le S,\;
+      0\le \tilde z\le N_z-1\bigr\}.
+  \]
+  Two interface-count constraints apply:
+  \begin{itemize}
+    \item \textbf{Lateral directions $Q$, $R$, $S$:} the total number of
+      undirected lateral bond pairs within the tile must not exceed~$2$ per
+      axis.
+    \item \textbf{Vertical direction $Z$:} up to $N_z-1$ bond pairs per
+      column; setting $N_z=5$ allows up to~$4$ vertical transitions.
+  \end{itemize}
+  The reference implementation uses $S=1$, $N_z=5$.
+\end{definition}
+
+\begin{definition}[Maximally connected shape]
+  \label{def:maxconn}
+  A target shape $\cI$ is \emph{maximally connected} if its entire voxel set
+  fits inside one $\Delta$-neighbourhood, i.e.\ there exists an anchor
+  $\bv\in\cI$ such that $\cI\subseteq\bv+\Delta$.  A maximally connected
+  shape is covered by a single sub-structure ($K^*=1$); otherwise $K^*\ge 2$.
+\end{definition}
+
+\begin{proposition}
+  \label{prop:card}
+  $|\Delta| = (3S^2+3S+1)\,N_z$.
+  With $S=1$, $N_z=5$: $|\Delta|=7\times 5=35$.
+\end{proposition}
+
+\subsection{Binary sub-structures}
+
+\begin{definition}[Binary sub-structure]
+  \label{def:substructure}
+  A \emph{binary sub-structure} is a function $b:\Delta\to\{0,1\}$, where
+  $b(\tilde\bx)=1$ indicates a solid voxel.  Its support is
+  $\supp(b):=\{\tilde\bx\in\Delta:b(\tilde\bx)=1\}$.  The binary sub-structure
+  space is $\cB:=\{0,1\}^\Delta$ with $|\cB|=2^{35}$.
+\end{definition}
+
+\subsection{The sub-structure library}
+
+\begin{definition}[Library]
+  \label{def:library}
+  Let $\phi:\cB\to\R^k$ encode $k$ feasibility constraints.  The
+  \emph{admissible sub-structure library} is
+  $\cL_b := \{b\in\cB \mid \phi(b)\le\mathbf{0}\}$,
+  with elements indexed as $\{b^{(1)},\ldots,b^{(M)}\}$, $M:=|\cL_b|$.
+\end{definition}
+
+\begin{definition}[Shape-specific library]
+  \label{def:shape_library}
+  For a target shape $\cI$ and local lattice $\Delta$ with parameters
+  $(S,N_z)$, candidate supports are generated for every anchor $\bv\in\cI$
+  and every vertical extent $n_z\in\{1,\ldots,N_z\}$:
+  \[
+    b^{\bv,n_z}(\tilde\bx) := \mathbf{1}\bigl[\bv+\tilde\bx\in\cI\bigr],
+    \quad \tilde\bx\in\Delta(S,n_z).
+  \]
+  A \emph{unit fallback tile} $b^{\bv}_{\mathrm{unit}}$ with
+  $\supp=\{(0,0,0)\}$ is always included for every $\bv\in\cI$, guaranteeing
+  a valid exact-cover solution even for geometrically degenerate shapes.
+  The admissible pair set is
+  \[
+    \cA \;=\; \bigl\{(b^{\bv,n_z},\tau_{\bv}) :
+      \bv\in\cI,\;n_z\in\{1,\ldots,N_z\},\;\text{bond constraint satisfied}\bigr\}
+    \;\cup\;\bigl\{(b^{\bv}_{\mathrm{unit}},\tau_{\bv}):\bv\in\cI\bigr\}.
+  \]
+\end{definition}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Placements and Non-Overlapping Tilings}
+\label{sec:tiling}
+
+\subsection{Placement group and admissible pairs}
+
+\begin{definition}[Placement and admissible pair set $\cA$]
+  \label{def:placement}
+  Let $G\le\operatorname{Isom}(\Z^3)$ be a chosen subgroup of the isometry
+  group.  A \emph{placement} is a pair $\tau=(\bm\tau_0,g)\in\Z^3\times G$,
+  acting on local index $\tilde\bx$ by
+  $\tau(\tilde\bx) := R_g\,\tilde\bx + \bm\tau_0$.
+  A placement is \emph{feasible for $b^{(j)}$} iff
+  $\tau(\supp(b^{(j)}))\subseteq\cI$.
+  The global admissible pair set is
+  $\cA := \{(j,\tau) \mid j\in\{1,\ldots,M\},\;\tau\in\cP(b^{(j)})\}$.
+\end{definition}
+
+\begin{remark}[Geometric pre-processing and pruning]
+  \label{rem:pruning}
+  Computing $\cP(b^{(j)})$ for every $j$ is a one-time step performed
+  before any optimization.  Sub-structures whose footprint exceeds the
+  local available space are ruled out entirely; silent truncation via an
+  indicator function is deliberately avoided as it would violate the
+  partition tiling constraint.
+\end{remark}
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.6\textwidth]{fig2.png}
+    \caption{Geometric Pre-processing and Pruning}
+    \label{fig:pruning}
+\end{figure}
+\subsection{Non-overlapping (partition) tiling}
+
+\begin{definition}[Partition tiling]
+  \label{def:tiling}
+  A \emph{partition tiling} of $\cI$ is a finite collection
+  $\cT:=\{(b^{(k)},\tau^{(k)})\}_{k=1}^{K}$ satisfying:
+  \begin{enumerate}[label=(\roman*)]
+    \item \textbf{Covering:}
+      $\bigsqcup_{k=1}^{K}\tau^{(k)}(\supp(b^{(k)})) = \cI$.
+    \item \textbf{Non-overlap:}
+      For all $k\ne k'$,
+      $\tau^{(k)}(\supp(b^{(k)}))\cap\tau^{(k')}(\supp(b^{(k')}))=\emptyset$.
+  \end{enumerate}
+  The integer $K=|\cT|$ is the \emph{tile count} (number of assembly steps).
+\end{definition}
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.6\textwidth]{fig3.png}
+    \caption{Non-overlapping Partition Tiling}
+    \label{fig:tiling}
+\end{figure}
+\subsection{Induced global density}
+
+\begin{definition}[Material indicator]
+  Given a partition tiling $\cT$, define the \emph{global material indicator}
+  $\rho:\cI\to\{0,1\}$ by
+  $\rho_\bx := b^{(k(\bx))}((\tau^{(k(\bx))})^{-1}(\bx))$,
+  where $k(\bx)$ is the unique tile index covering $\bx$.
+\end{definition}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Physical Model}
+\label{sec:physics}
+
+\subsection{SIMP material interpolation}
+
+\begin{definition}[SIMP stiffness]
+  \label{def:simp}
+  Given a relaxed density $\rho_\bx\in[0,1]$ at voxel $\bx$, the local
+  Young's modulus is
+  \[
+    E(\rho_\bx) := E_{\min} + \rho_\bx^{\,p}(E_0 - E_{\min}),
+    \qquad p\ge 3,
+  \]
+  where $0<E_{\min}\ll E_0$ are the void and solid moduli
+  \cite{BendsoeSigmund1999,SigmundPetersson1998}.
+\end{definition}
+
+\subsection{Discretized equilibrium}
+
+The assembled FE stiffness matrix is
+$\bK(\brho) := \sum_{\bx\in\cI} E(\rho_\bx)\,\bK_\bx^{(0)}$,
+where $\bK_\bx^{(0)}$ is the element stiffness of the unit-modulus hex prism
+at $\bx$.
+
+\begin{definition}[State equation]
+  \label{def:state}
+  For density field $\brho$ and external load $\bff$, the \emph{state
+  equation} is $\bK(\brho)\,\bu = \bff$.  Under Assumption~\ref{ass:bc}
+  with $E_{\min}>0$ this has a unique solution $\bu(\brho)$
+  \cite{ZienkiewiczTaylor2000}.
+\end{definition}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Adjoint Formulation}
+\label{sec:adjoint}
+
+\subsection{Objective functional}
+
+We minimize the \emph{mean compliance}
+$J(\brho) := \bff^T\bu(\brho) = \bu(\brho)^T\bK(\brho)\,\bu(\brho)$
+\cite{BendsoeSigmund2003,Sigmund2001}.
+
+\subsection{Adjoint equation}
+
+Introducing adjoint variable $\blam$ and forming the augmented Lagrangian,
+stationarity with respect to $\bu$ yields
+\begin{equation}
+  \bK(\brho)\,\blam = -\frac{\partial J}{\partial \bu}\biggr|_{\bu(\brho)}.
+  \label{eq:adjoint}
+\end{equation}
+
+\begin{proposition}[Adjoint for compliance]
+  \label{prop:adjoint}
+  For $J=\bff^T\bu$, equation~\eqref{eq:adjoint} gives $\blam=-\bu$, so
+  the adjoint solve is free for the compliance objective
+  \cite{BendsoeSigmund2003}.
+\end{proposition}
+
+\subsection{Voxel sensitivities}
+
+\begin{definition}[Voxel sensitivity]
+  \label{def:sensitivity}
+  The \emph{voxel sensitivity} at $\bx\in\cI$ is
+  \[
+    \alpha_\bx := -\frac{dJ}{d\rho_\bx}
+    = p\,\rho_\bx^{p-1}(E_0-E_{\min})\,\bu^T\bK_\bx^{(0)}\bu
+    \;\ge\;0.
+  \]
+\end{definition}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Sub-Structure Sensitivity Aggregation}
+\label{sec:aggregation}
+
+\begin{definition}[Aggregated sensitivity]
+  \label{def:agg}
+  For $(j,\tau)\in\cA$, define
+  \[
+    \Phi(b^{(j)},\tau)
+    := \sum_{\tilde\bx\in\Delta}
+         b^{(j)}(\tilde\bx)\;\alpha_{\tau(\tilde\bx)}.
+  \]
+\end{definition}
+
+\begin{proposition}
+  \label{prop:grad}
+  Under the relaxed density map of Definition~\ref{def:relax} below,
+  $dJ/d\xi_{j,\tau} = -\Phi(b^{(j)},\tau)$ for all $(j,\tau)\in\cA$.
+\end{proposition}
+\begin{proof}
+  By the chain rule and Definition~\ref{def:sensitivity},
+  $dJ/d\xi_{j,\tau}
+    = -\sum_{\tilde\bx\in\Delta}b^{(j)}(\tilde\bx)\,\alpha_{\tau(\tilde\bx)}
+    = -\Phi(b^{(j)},\tau)$.
+\end{proof}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{The Discrete Optimization Problem}
+\label{sec:discrete}
+
+\subsection{Binary integer program with assembly-step penalty}
+
+\begin{definition}[Non-overlapping integer program]
+  \label{def:IP}
+  The bilevel integer program is
+  \begin{alignat}{2}
+    &\min_{\bxi,\,\bu}\quad
+      &\bff^T\bu \;+\; \lambda\!\!\sum_{(j,\tau)\in\cA}\!\xi_{j,\tau}
+      \tag{IP}\label{eq:IP}\\
+    &\text{s.t.}\quad
+    & \bK\!\bigl(\brho(\bxi)\bigr)\bu &= \bff,
+      \tag{C1}\label{eq:C1}\\
+    &&
+    \sum_{(j,\tau)\in\cA} \xi_{j,\tau}\;b^{(j)}\!\bigl(\tau^{-1}(\bx)\bigr)
+    &= 1 \quad\forall\,\bx\in\cI,
+      \tag{C2}\label{eq:C2}\\
+    &&
+    \xi_{j,\tau} &\in\{0,1\}\quad\forall\,(j,\tau)\in\cA.
+      \tag{C3}\label{eq:C3}
+  \end{alignat}
+\end{definition}
+
+\begin{remark}[Sparsity via $\ell^1$ relaxation]
+  \label{rem:l1}
+  At integer-feasible solutions, $\|\bxi\|_1=\|\bxi\|_0=K(\bxi)$, so the
+  $\ell^1$ penalty is a tight surrogate for the assembly-step count.
+  Within the continuous relaxation it acts as the standard LASSO surrogate,
+  automatically suppressing variables below the threshold $\lambda$.
+\end{remark}
+
+\begin{remark}
+  Constraint~\eqref{eq:C2} is the \emph{exact cover} condition, which is
+  NP-complete in general~\cite{Karp1972} and efficiently handled as an ILP
+  by modern branch-and-cut solvers~\cite{HuangfuHall2018} for the structured
+  instances studied here.
+\end{remark}
+
+\subsection{Continuous relaxation}
+\label{sec:relax}
+
+\begin{definition}[Relaxed density]
+  \label{def:relax}
+  For $\bxi\in[0,1]^{|\cA|}$,
+  $\hat\rho_\bx(\bxi)
+    := \sum_{(j,\tau)\in\cA}\xi_{j,\tau}\,b^{(j)}(\tau^{-1}(\bx))$.
+\end{definition}
+
+The continuous relaxation of \eqref{eq:IP} (with \eqref{eq:C3} relaxed to
+$\xi_{j,\tau}\in[0,1]$) is
+\begin{alignat}{2}
+  &\min_{\bxi\in[0,1]^{|\cA|}}\quad
+    &J(\hat\brho(\bxi)) \;+\; \lambda\!\!\sum_{(j,\tau)\in\cA}\!\xi_{j,\tau}
+  \tag{RP}\label{eq:RP}\\
+  &\text{s.t.}\quad
+  & \sum_{(j,\tau)\in\cA}\xi_{j,\tau}\,b^{(j)}(\tau^{-1}(\bx)) &= 1
+  \quad\forall\,\bx\in\cI.
+  \tag{C2$'$}\label{eq:C2prime}
+\end{alignat}
+The feasible set $\cF$ of \eqref{eq:RP} is a polytope.
+
+\subsection{Projected gradient and OC updates}
+
+By Proposition~\ref{prop:grad}, the gradient of the relaxed objective is
+$\partial[J+\lambda\|\bxi\|_1]/\partial\xi_{j,\tau}
+  = -\Phi(b^{(j)},\tau) + \lambda$.
+The projected gradient step reads
+\[
+  \bxi^{(n+1)} = \Pi_{\cF}\!\Bigl(
+    \bxi^{(n)} + \eta^{(n)}\bigl(\mathbf{\Phi}^{(n)} - \lambda\,\mathbf{1}\bigr)
+  \Bigr).
+\]
+Alternatively, the OC update \cite{ZhouRozvany1991} gives
+\[
+  \xi_{j,\tau}^{(n+1)}
+  = \xi_{j,\tau}^{(n)}\cdot
+    \left(\frac{\max\!\bigl(\Phi^{(n)}(b^{(j)},\tau)-\lambda,\,0\bigr)}
+               {\mu_{\tau}^{(n)}}\right)^{\!\eta},
+\]
+with damping exponent $\eta\in(0,1)$ and $\mu_\tau^{(n)}$ enforcing
+\eqref{eq:C2prime}.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{ILP-Based Binary Recovery}
+\label{sec:ilp}
+
+Once the continuous relaxation \eqref{eq:RP} has converged to
+$\bxi^*\in[0,1]^{|\cA|}$, the tiling must be \emph{rounded} to a binary
+partition $\cT\subseteq\cA$ satisfying \eqref{eq:IP}--\eqref{eq:C3}.  This
+is the computationally dominant stage of the overall algorithm.  This section
+develops the ILP formulation, its structural connection to the solved
+relaxation, and the variable-fixing and warm-start strategies that make the
+ILP compact and tractable for $N\le 200$ voxels.
+
+\subsection{The exact cover matrix}
+
+\begin{definition}[Exact cover matrix]
+  \label{def:cover_matrix}
+  Let $N:=|\cI|$ and fix an enumeration $\cI=\{\bx_1,\ldots,\bx_N\}$.
+  The \emph{exact cover matrix} $\bA\in\{0,1\}^{N\times|\cA|}$ has rows
+  indexed by voxels $\bx\in\cI$ and columns indexed by admissible pairs
+  $(j,\tau)\in\cA$, with
+  \[
+    A_{\bx,\,(j,\tau)} \;:=\; b^{(j)}\!\bigl(\tau^{-1}(\bx)\bigr).
+  \]
+\end{definition}
+
+\begin{proposition}
+  \label{prop:cover_equiv}
+  A subset $\cT\subseteq\cA$ is a partition tiling of $\cI$ if and only if
+  the sub-matrix of $\bA$ indexed by columns in $\cT$ has exactly one $1$
+  in every row.
+\end{proposition}
+\begin{proof}
+  Covering requires every row to have at least one $1$; non-overlap requires
+  at most one.  Together these give exactly one $1$ per row.
+\end{proof}
+
+\begin{remark}[Sparsity of $\bA$]
+  \label{rem:sparsity}
+  Each column of $\bA$ has at most $|\Delta|=35$ non-zero entries (the tile
+  footprint).  The LP relaxation of the ILP is therefore a sparse linear
+  program, solved efficiently by the simplex method or interior-point methods.
+\end{remark}
+
+\subsection{The binary recovery ILP}
+
+\begin{definition}[Tile cost]
+  \label{def:tile_cost}
+  Assign cost $c:\cA\to\N_{>0}$ by
+  \[
+    c(j,\tau) :=
+    \begin{cases}
+      \gamma_{\mathrm{unit}} & \text{if }|\supp(b^{(j)})|=1
+                               \text{ (unit fallback)},\\
+      1                      & \text{otherwise,}
+    \end{cases}
+  \]
+  with default $\gamma_{\mathrm{unit}}=5$.
+\end{definition}
+
+\begin{definition}[Binary recovery ILP]
+  \label{def:brILP}
+  Given converged sensitivity vector $\boldsymbol{\Phi}\in\R^{|\cA|}$,
+  sparsity weight $\lambda\ge 0$, and tile costs $c$ (Definition~\ref{def:tile_cost}),
+  the \emph{binary recovery ILP} is
+  \begin{alignat}{2}
+    &\min_{\bxi\in\{0,1\}^{|\cA|}}\quad
+      &\bc^T\bxi
+      \tag{BR}\label{eq:BR}\\
+    &\text{s.t.}\quad
+    & \bA\bxi &= \mathbf{1},
+      \tag{EC}\label{eq:EC}
+  \end{alignat}
+  where the \emph{composite cost vector} $\bc\in\R^{|\cA|}$ has components
+  \[
+    c_{j,\tau} \;:=\; \lambda\,c(j,\tau) - \Phi(b^{(j)},\tau).
+  \]
+  The first term penalizes assembly steps; the second rewards tiles with high
+  adjoint-weighted structural benefit.
+\end{definition}
+
+\begin{remark}[Relationship to (RP)]
+  \label{rem:lp_relax}
+  The LP relaxation of \eqref{eq:BR} (replacing $\{0,1\}$ with $[0,1]$)
+  coincides with the linear part of \eqref{eq:RP} under the first-order
+  sensitivity approximation
+  $J(\hat\brho(\bxi))\approx J(\hat\brho(\bxi^*))-\boldsymbol{\Phi}^T(\bxi-\bxi^*)$.
+  Consequently, the converged relaxed iterate $\bxi^*$ is LP-optimal for the
+  relaxation of \eqref{eq:BR}, providing a tight dual lower bound at zero
+  additional cost.
+\end{remark}
+
+\subsection{Variable fixing from the relaxed iterate}
+
+\begin{definition}[Active pair set]
+  \label{def:active}
+  For threshold $\varepsilon_\xi>0$ (default $10^{-4}$), define
+  \[
+    \cA_{\mathrm{active}} \;:=\;
+    \bigl\{(j,\tau)\in\cA \;\bigm|\;
+      \xi^*_{j,\tau}\ge\varepsilon_\xi\;\text{ or }\;|\supp(b^{(j)})|=1\bigr\}.
+  \]
+  The ILP~\eqref{eq:BR} is solved over $\cA_{\mathrm{active}}$ with
+  variables $(j,\tau)\notin\cA_{\mathrm{active}}$ fixed to zero.
+\end{definition}
+
+\begin{proposition}[Variable fixing preserves feasibility]
+  \label{prop:vf}
+  The restricted ILP over $\cA_{\mathrm{active}}$ is feasible.
+\end{proposition}
+\begin{proof}
+  For every $\bx\in\cI$, the unit fallback tile at $\bx$ belongs to
+  $\cA_{\mathrm{active}}$ by definition.  The assignment that places one
+  unit fallback at each voxel is a trivially feasible partition tiling.
+\end{proof}
+
+\begin{remark}[Practical reduction]
+  \label{rem:reduction}
+  The OC update drives $\xi^*_{j,\tau}\to 0$ for tiles with sensitivity
+  $\Phi\le\lambda$.  In practice, $|\cA_{\mathrm{active}}|/|\cA|$ is
+  between $5\%$ and $15\%$ for the hex-prism instances studied, reducing
+  both the number of ILP variables and non-zero columns of $\bA$ by an
+  order of magnitude.
+\end{remark}
+
+\subsection{Greedy warm-start}
+\label{sec:greedy_init}
+
+\begin{definition}[Greedy warm-start]
+  \label{def:greedy}
+  Initialize $\cI_{\mathrm{rem}}=\cI$ and $\cT_{\mathrm{greedy}}=\emptyset$.
+  While $\cI_{\mathrm{rem}}\ne\emptyset$:
+  \begin{enumerate}[label=(\arabic*)]
+    \item Select the uncovered voxel $\bx^*$ with fewest eligible tiles in
+      $\cA_{\mathrm{active}}$ whose footprint lies within $\cI_{\mathrm{rem}}$
+      (minimum remaining values ordering).
+    \item Commit the eligible tile $(j^*,\tau^*)$ with highest
+      $\xi^*_{j,\tau}$ (ties broken by $|\supp(b^{(j)})|$ descending).
+      If none exists, commit the unit fallback at $\bx^*$.
+    \item Remove $\tau^{(j^*)}(\supp(b^{(j^*)}))$ from $\cI_{\mathrm{rem}}$
+      and add $(j^*,\tau^*)$ to $\cT_{\mathrm{greedy}}$.
+  \end{enumerate}
+  Set $z_{\mathrm{inc}} = \bc^T\bxi_{\mathrm{greedy}}$ as the initial
+  ILP incumbent value.
+\end{definition}
+
+\begin{proposition}[Greedy termination]
+  \label{prop:greedy_terminates}
+  Definition~\ref{def:greedy} terminates in at most $|\cI|$ iterations and
+  always produces a feasible partition tiling.
+\end{proposition}
+\begin{proof}
+  At each iteration at least one voxel is removed from $\cI_{\mathrm{rem}}$;
+  termination in at most $|\cI|$ steps follows.  The result is a valid
+  partition tiling by construction.
+\end{proof}
+
+\subsection{LP relaxation bound}
+
+\begin{proposition}[LP lower bound]
+  \label{prop:lp_bound}
+  Let $z_{\mathrm{LP}}^* := \bc^T\bxi^*_{\mathrm{act}}$ denote the LP
+  relaxation value at the converged iterate.  For every feasible partition
+  tiling $\cT\subseteq\cA_{\mathrm{active}}$,
+  \[
+    z_{\mathrm{LP}}^* \;\le\; \bc^T\bxi(\cT).
+  \]
+\end{proposition}
+\begin{proof}
+  The indicator vector $\bxi(\cT)$ is feasible for the LP relaxation, and
+  $\bxi^*_{\mathrm{act}}$ minimizes $\bc^T\bxi$ over the LP feasible set.
+\end{proof}
+
+\begin{corollary}[Integrality gap and zero-gap short-circuit]
+  \label{cor:gap}
+  The integrality gap is
+  $\mathrm{gap} := (z_{\mathrm{ILP}}^*-z_{\mathrm{LP}}^*)/|z_{\mathrm{LP}}^*|\ge 0$.
+  When $\bxi^*_{\mathrm{act}}\in\{0,1\}^{|\cA_{\mathrm{active}}|}$ exactly,
+  the gap is zero and the ILP optimal solution is recovered directly as
+  $\cT^*=\{(j,\tau):\xi^*_{j,\tau}=1\}$, with no branch-and-bound required.
+\end{corollary}
+
+\begin{remark}[Near-integrality in practice]
+  \label{rem:near_int}
+  The SIMP $p$-continuation and $\ell^1$ penalty together drive $\bxi^*$
+  toward $\{0,1\}$ as $p\to 3$.  For the hex-prism instances studied, the
+  fraction of fractional variables at convergence is below $5\%$; the
+  integrality gap is correspondingly small, and $\HiGHS$ closes it after
+  very few branch-and-bound nodes.
+\end{remark}
+
+\subsection{The ILP recovery algorithm}
+
+\begin{algorithmbox}[ILP Binary Recovery via \HiGHS]
+\label{alg:ilp}
+
+\textbf{Input:} Exact cover matrix $\bA\in\{0,1\}^{N\times|\cA|}$;
+converged relaxation values $\bxi^*\in[0,1]^{|\cA|}$;
+sensitivity vector $\boldsymbol{\Phi}\in\R^{|\cA|}$;
+tile costs $\{c(j,\tau)\}$; sparsity weight $\lambda$;
+threshold $\varepsilon_\xi$; solver time limit $T_{\max}$.
+
+\medskip
+\textbf{Pre-processing:}
+\begin{enumerate}[label=\arabic*.,leftmargin=1.5em]
+  \item \textbf{Composite cost:} set
+    $c_{j,\tau}=\lambda\,c(j,\tau)-\Phi(b^{(j)},\tau)$
+    (Definition~\ref{def:brILP}).
+  \item \textbf{Variable fixing:} form $\cA_{\mathrm{active}}$
+    (Definition~\ref{def:active}); extract reduced matrix
+    $\bA_{\mathrm{act}}$ and cost vector $\bc_{\mathrm{act}}$.
+  \item \textbf{Greedy warm-start:} run Definition~\ref{def:greedy} to
+    obtain $\bxi_{\mathrm{greedy}}$ and $z_{\mathrm{inc}}$.
+  \item \textbf{LP lower bound:} compute
+    $z_{\mathrm{LP}}^*=\bc_{\mathrm{act}}^T\bxi^*_{\mathrm{act}}$
+    (Proposition~\ref{prop:lp_bound}).
+    If $z_{\mathrm{inc}}=z_{\mathrm{LP}}^*$: \textbf{return}
+    $\cT_{\mathrm{greedy}}$ (zero gap; Corollary~\ref{cor:gap}).
+\end{enumerate}
+
+\medskip
+\textbf{ILP solve via \HiGHS:}
+\begin{enumerate}[label=\arabic*.,leftmargin=1.5em]
+  \item Formulate:
+    $\min\;\bc_{\mathrm{act}}^T\bxi$
+    s.t.\ $\bA_{\mathrm{act}}\bxi=\mathbf{1}$,
+    $\bxi\in\{0,1\}^{|\cA_{\mathrm{active}}|}$.
+  \item Pass to $\HiGHS$ with:
+    \begin{itemize}
+      \item \textbf{Warm-start incumbent:} $\bxi_{\mathrm{greedy}}$
+        (initial upper bound $z_{\mathrm{inc}}$).
+      \item \textbf{LP lower bound:} $z_{\mathrm{LP}}^*$ (initial lower
+        bound, free from Proposition~\ref{prop:lp_bound}).
+      \item \textbf{Variable hints:} $\bxi^*_{\mathrm{act}}$ to guide
+        branching direction.
+      \item \textbf{Time limit:} $T_{\max}$ (default $60\,\mathrm{s}$).
+    \end{itemize}
+  \item $\HiGHS$ executes branch-and-cut internally:
+    \begin{enumerate}[label=(\alph*),leftmargin=1.5em]
+      \item Solve the LP relaxation at each B\&B node; prune if the
+        node lower bound exceeds the incumbent.
+      \item Apply cutting planes (Gomory cuts, cover inequalities) to
+        tighten the LP relaxation.
+      \item Branch on the most fractional LP variable.
+      \item Update the incumbent whenever an integer feasible node is
+        found.
+    \end{enumerate}
+  \item Retrieve $\bxi^*_{\mathrm{ILP}}$ and certified gap
+    $|z^*_{\mathrm{ILP}}-z_{\mathrm{LP}}^*|/|z_{\mathrm{LP}}^*|$.
+\end{enumerate}
+
+\medskip
+\textbf{Output:} Partition tiling
+$\cT^*=\{(j,\tau)\in\cA_{\mathrm{active}}:(\bxi^*_{\mathrm{ILP}})_{j,\tau}=1\}$
+with certified optimality gap; passed to the merge algorithm
+(Section~\ref{sec:merge}) for post-processing.
+\end{algorithmbox}
+
+\subsection{Correctness and complexity}
+
+\begin{theorem}[Correctness of ILP recovery]
+  \label{thm:correctness}
+  Under the assumption that at least one partition tiling of $\cI$ exists
+  (guaranteed by the unit fallback tiles), Algorithm~\ref{alg:ilp} with
+  $T_{\max}=+\infty$ terminates in finite time and returns the minimum-cost
+  partition tiling $\cT^*\subseteq\cA_{\mathrm{active}}$ with respect to
+  the composite cost $\bc$ of Definition~\ref{def:brILP}.
+\end{theorem}
+\begin{proof}
+  \textit{Feasibility.} Proposition~\ref{prop:vf} guarantees the ILP is
+  feasible.
+
+  \textit{Termination.} The branch-and-bound tree has finitely many nodes:
+  each node fixes at least one binary variable, and tree depth is bounded by
+  $|\cA_{\mathrm{active}}|<\infty$.  Every branch either prunes or reaches a
+  leaf; since the greedy incumbent is finite, pruning is effective from the
+  first node.
+
+  \textit{Optimality.} Branch-and-bound is a complete exact method: every
+  feasible 0-1 solution corresponds to a leaf of the enumeration tree, and
+  any solution below the current incumbent updates it.  At termination, the
+  incumbent achieves the minimum $\bc^T\bxi$ over all feasible 0-1 vectors
+  satisfying $\bA_{\mathrm{act}}\bxi=\mathbf{1}$.
+\end{proof}
+
+\begin{remark}[Practical complexity]
+  \label{rem:complexity}
+  The worst-case complexity of branch-and-bound is exponential; however, the
+  following structural properties combine to give near-linear practical cost
+  for the hex-prism instances studied:
+  \begin{enumerate}[label=(\alph*)]
+    \item \textbf{Variable fixing} reduces $|\cA_{\mathrm{active}}|$ to
+      $O(N)$: each voxel participates in $O(1)$ active tiles under the
+      reference parameters.
+    \item \textbf{Near-integrality of $\bxi^*$} (Remark~\ref{rem:near_int})
+      means the greedy incumbent is often already optimal, closing the tree
+      at the root.
+    \item \textbf{LP relaxation tightness:} the cover matrix $\bA$ for
+      hex-prism instances is near-totally unimodular for regular target shapes,
+      making LP solutions near-integer and bounds tight.
+    \item \textbf{$\HiGHS$ cutting planes:} Gomory and cover cuts strengthen
+      the LP relaxation at the root, further reducing the B\&B tree.
+  \end{enumerate}
+  Empirically, instances with $N\le 200$ solve in under one second of
+  wall-clock time on a standard workstation.
+\end{remark}
+
+\begin{remark}[Certified gap]
+  \label{rem:certify}
+  Unlike heuristic rounding, the ILP approach provides a
+  \emph{certified optimality gap} at termination.  For all examples in
+  Section~\ref{sec:examples} this gap is zero, confirming exact optimality.
+\end{remark}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Post-Processing Tile Merge}
+\label{sec:merge}
+
+The binary recovery stage (Section~\ref{sec:ilp}) produces an
+\emph{exact} partition tiling $\cT^*$, but one that may contain singleton
+(unit fallback) tiles or pairs of small adjacent tiles that could be
+consolidated into a single larger tile without violating the neighbourhood
+constraints $(S, N_z)$.  Elimination of such tiles directly reduces the
+assembly-step count $K$ and can improve structural continuity by removing
+isolated single-voxel tiles at tile boundaries.
+
+\subsection{Merge feasibility}
+
+\begin{definition}[Neighbourhood constraint for merged tiles]
+  \label{def:merge_feasible}
+  Two tiles $(b^{(k)},\tau^{(k)})$ and $(b^{(\ell)},\tau^{(\ell)})$ in
+  $\cT^*$ are \emph{merge-feasible} if the combined support
+  $\cS_{k\ell} := \tau^{(k)}(\supp(b^{(k)}))\cup\tau^{(\ell)}(\supp(b^{(\ell)}))$
+  satisfies:
+  \begin{enumerate}[label=(\roman*)]
+    \item \textbf{Adjacency:} $\cS_{k\ell}$ is connected in the voxel graph
+      on $\cL$.
+    \item \textbf{Lateral extent:} there exists an anchor
+      $\bv\in\cS_{k\ell}$ such that all $(q,r)$-projections of
+      $\cS_{k\ell}$ lie within planar half-extent $S$ of $\bv$:
+      \[
+        \max_{\bx\in\cS_{k\ell}}\bigl(\|\pi_{qr}(\bx)-\pi_{qr}(\bv)\|_\infty\bigr)\le S.
+      \]
+    \item \textbf{Vertical extent:} the $z$-range satisfies
+      $\max_{\bx\in\cS_{k\ell}} z(\bx) - \min_{\bx\in\cS_{k\ell}} z(\bx) \le N_z - 1$.
+  \end{enumerate}
+  If these conditions hold, the merged tile $b^{(k\ell)}$ with
+  $\supp(b^{(k\ell)}) = \cS_{k\ell}$ is a valid sub-structure in $\cL_b$.
+\end{definition}
+
+\begin{remark}
+  Conditions (ii) and (iii) directly reflect the $(S, N_z)$ parameters of
+  the local lattice $\Delta$ (Definition~\ref{def:Delta}).  Changing these
+  parameters changes which merges are admissible and is the principal lever
+  by which the designer controls tile granularity in the post-processing step.
+\end{remark}
+
+\subsection{Merge priority}
+
+Not all merge-feasible pairs are equally desirable.  We assign each pair a
+\emph{merge gain}:
+\begin{equation}
+  \label{eq:merge_gain}
+  \mathrm{gain}(k,\ell) \;:=\;
+  \underbrace{1}_{\text{tile count reduction}}
+  \;+\;
+  \underbrace{\gamma_{\mathrm{unit}}\cdot\mathbf{1}[|\supp(b^{(k)})|=1 \text{ or }
+              |\supp(b^{(\ell)})|=1]}_{\text{singleton bonus}}
+  \;-\;
+  \underbrace{\mu\,\bigl|\Phi(b^{(k)},\tau^{(k)})-\Phi(b^{(\ell)},\tau^{(\ell)})\bigr|}_{\text{sensitivity imbalance penalty}},
+\end{equation}
+where $\mu>0$ penalizes merging tiles with very different adjoint-weighted
+structural benefit (e.g., a high-load tile with a near-void tile).  Pairs
+with $\mathrm{gain}(k,\ell)\le 0$ are not merged.
+
+\subsection{The merge algorithm}
+
+\begin{algorithmbox}[Post-Processing Tile Merge]
+\label{alg:merge}
+
+\textbf{Input:} Partition tiling $\cT^*$ from Algorithm~\ref{alg:ilp};
+neighbourhood parameters $(S, N_z)$; singleton penalty
+$\gamma_{\mathrm{unit}}$; sensitivity imbalance weight $\mu$;
+merged-tile library $\cL_b$ (extended on the fly).
+
+\medskip
+\textbf{Build merge candidate list:}
+\begin{enumerate}[label=\arabic*.,leftmargin=1.5em]
+  \item \textbf{Adjacency graph:} construct graph $G_{\cT}$ with one node
+    per tile in $\cT^*$ and an edge between tiles that share at least one
+    lattice-adjacent voxel pair.
+  \item \textbf{Singleton identification:} flag all tiles
+    $(b^{(k)},\tau^{(k)})$ with $|\supp(b^{(k)})|=1$ as
+    \emph{priority merge targets}.
+  \item \textbf{Feasibility check:} for every edge $(k,\ell)$ in
+    $G_{\cT}$, test merge-feasibility (Definition~\ref{def:merge_feasible})
+    and compute $\mathrm{gain}(k,\ell)$ via~\eqref{eq:merge_gain}.  Discard
+    edges with gain $\le 0$.
+  \item \textbf{Sort:} order candidate pairs by $\mathrm{gain}$ descending,
+    breaking ties by placing singleton pairs first.
+\end{enumerate}
+
+\medskip
+\textbf{Greedy merge:}
+\begin{enumerate}[label=\arabic*.,leftmargin=1.5em]
+  \item Initialize $\cT_{\mathrm{out}} \leftarrow \cT^*$.
+  \item For each candidate pair $(k,\ell)$ in sorted order:
+    \begin{enumerate}[label=(\alph*),leftmargin=1.5em]
+      \item Skip if either tile $k$ or $\ell$ has already been merged in
+        this pass.
+      \item Verify merge-feasibility (Definition~\ref{def:merge_feasible})
+        on the current $\cT_{\mathrm{out}}$ (a previous merge may have
+        changed neighbours).
+      \item If feasible: replace $(b^{(k)},\tau^{(k)})$ and
+        $(b^{(\ell)},\tau^{(\ell)})$ in $\cT_{\mathrm{out}}$ by the merged
+        tile $(b^{(k\ell)},\tau^{(k\ell)})$.
+      \item Update adjacency graph $G_{\cT}$ and recompute gains for
+        all edges incident on the new merged node.
+    \end{enumerate}
+  \item \textbf{Repeat} until no further merge-feasible pairs with positive
+    gain exist.
+\end{enumerate}
+
+\medskip
+\textbf{Output:} Merged partition tiling $\cT_{\mathrm{merge}}$ with
+$K_{\mathrm{merge}} \le K^*$ tiles; updated compliance estimate
+$J(\brho(\cT_{\mathrm{merge}}))$.
+\end{algorithmbox}
+
+\begin{proposition}[Merge correctness]
+  \label{prop:merge_correct}
+  Algorithm~\ref{alg:merge} terminates in finite time and outputs a valid
+  partition tiling of $\cI$ with $K_{\mathrm{merge}}\le K^*$.
+\end{proposition}
+\begin{proof}
+  Each iteration strictly reduces the tile count by one.  Since
+  $K^*\ge 1$, the loop terminates in at most $K^*-1$ steps.  Each merged
+  tile satisfies Definition~\ref{def:merge_feasible}, so the partition
+  property is preserved inductively.
+\end{proof}
+
+\begin{remark}[Sensitivity to $(S, N_z)$]
+  The admissible merge set grows monotonically with $S$ and $N_z$.  For the
+  smallest useful setting ($S=1$, $N_z=1$) only voxels in the same horizontal
+  ring can be merged; for the reference setting ($S=1$, $N_z=5$), tiles
+  spanning up to five vertical layers become eligible.  Section~\ref{sec:examples}
+  illustrates the effect of varying these parameters.
+\end{remark}
+
+\begin{remark}[Non-optimality of greedy merge]
+  The greedy merge is a heuristic; the globally optimal merged tiling would
+  require solving a second ILP over the reduced variable set.  In practice,
+  the gain ordering in~\eqref{eq:merge_gain} resolves singleton tiles first,
+  and greedy solutions match optimal ones on all examples tested.
+\end{remark}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Full Algorithm}
+\label{sec:algorithm}
+
+\begin{algorithmbox}[Adjoint-in-the-loop partition tiling with ILP binary
+  recovery and post-processing merge]
+
+\textbf{Input:} Target $\cI$, library $\cL_b$, placement set $\cP$,
+parameters $E_0$, $E_{\min}$, $p_0\le 1$, load $\bff$,
+sparsity weight $\lambda\ge 0$, step sizes $\{\eta^{(n)}\}$,
+neighbourhood parameters $(S, N_z)$,
+max iterations $N_\mathrm{iter}$.
+
+\medskip
+\textbf{Pre-processing (once):}
+\begin{enumerate}[label=\arabic*.,leftmargin=1.5em]
+  \item \textbf{Prune admissible pairs:} form $\cA$ by retaining only pairs
+    $(j,\tau)$ with $\tau(\supp(b^{(j)}))\subseteq\cI$.
+  \item \textbf{Build exact cover matrix $\bA$}
+    (Definition~\ref{def:cover_matrix}).
+\end{enumerate}
+
+\textbf{Initialize:} $\bxi^{(0)}\in\cF$ (e.g., uniform weights),
+$p\leftarrow p_0$.
+
+\medskip
+\textbf{For} $n=0,1,\ldots,N_\mathrm{iter}$:
+\begin{enumerate}[label=\arabic*.,leftmargin=1.5em]
+  \item \textbf{Assemble density:}
+    $\hat\rho_\bx^{(n)}
+      = \sum_{(j,\tau)\in\cA}\xi^{(n)}_{j,\tau}\,b^{(j)}(\tau^{-1}(\bx))$.
+  \item \textbf{Forward solve:}
+    $\bK(\hat\brho^{(n)})\,\bu^{(n)} = \bff$.
+  \item \textbf{Adjoint:} $\blam^{(n)}=-\bu^{(n)}$
+    (Proposition~\ref{prop:adjoint}).
+  \item \textbf{Voxel sensitivities:}
+    $\alpha_\bx^{(n)}
+      = p(\hat\rho_\bx^{(n)})^{p-1}(E_0{-}E_{\min})\,
+        (\bu^{(n)})^T\bK_\bx^{(0)}\bu^{(n)}$.
+  \item \textbf{Sub-structure sensitivities:}
+    $\Phi^{(n)}_{j,\tau}
+      = \sum_{\tilde\bx\in\Delta}b^{(j)}(\tilde\bx)\,
+        \alpha^{(n)}_{\tau(\tilde\bx)}$.
+  \item \textbf{Update:} $\bxi^{(n+1)}$ via MMA \cite{Svanberg1987} or
+    OC \cite{ZhouRozvany1991}.
+  \item \textbf{$p$-continuation:} increase $p$ toward $3$
+    \cite{SigmundPetersson1998}.
+  \item \textbf{Convergence check:}
+    stop if $\|\bxi^{(n+1)}{-}\bxi^{(n)}\|/\|\bxi^{(n)}\|<\varepsilon$.
+\end{enumerate}
+
+\medskip
+\textbf{Binary recovery via ILP (Algorithm~\ref{alg:ilp}):}
+\begin{enumerate}[label=\arabic*.,leftmargin=1.5em]
+  \item Set $c_{j,\tau}\leftarrow\lambda\,c(j,\tau)-\Phi^*_{j,\tau}$
+    for all $(j,\tau)\in\cA$.
+  \item Compute $\cA_{\mathrm{active}}$ (Definition~\ref{def:active}).
+  \item Greedy warm-start (Definition~\ref{def:greedy}); check zero-gap
+    condition (Corollary~\ref{cor:gap}).
+  \item If gap $>0$: pass reduced ILP to $\HiGHS$ with warm-start
+    incumbent, LP lower bound $z_{\mathrm{LP}}^*$, and variable hints
+    $\bxi^*_{\mathrm{act}}$ (Algorithm~\ref{alg:ilp}).
+  \item Return $\cT^*$ with certified optimality gap
+    (Theorem~\ref{thm:correctness}).
+\end{enumerate}
+
+\medskip
+\textbf{Post-processing merge (Algorithm~\ref{alg:merge}):}
+\begin{enumerate}[label=\arabic*.,leftmargin=1.5em]
+  \item Build adjacency graph $G_{\cT}$ from $\cT^*$.
+  \item Identify singleton tiles; compute merge gains for all adjacent
+    pairs using $(S, N_z)$ constraints.
+  \item Execute greedy merge until no positive-gain merge remains.
+  \item Return $\cT_{\mathrm{merge}}$ with
+    $K_{\mathrm{merge}}\le K^*$ tiles.
+\end{enumerate}
+\end{algorithmbox}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\clearpage
+\section{Examples}
+\label{sec:examples}
+
+We illustrate the framework on three canonical instances of increasing
+complexity.  In each case the composite cost vector is assembled from the
+converged $\boldsymbol{\Phi}^*$, and $\HiGHS$~\cite{HuangfuHall2018} is
+used with default settings.
+
+%----------------------------------------------------------------------
+\begin{example}[Trivial library -- single unit element]
+  \label{ex:unit}
+  Suppose $\cL_b=\{b^{(1)}\}$ where $b^{(1)}\equiv 1$ on all of $\Delta$.
+
+  \medskip
+  \textbf{Geometry.}
+  Take $\cI=\{(0,0,z):0\le z\le 4\}$, height~5.  The unique tiling is
+  $K=1$, $\tau^{(1)}=((0,0,0)^T,\mathrm{id})$.
+
+  \textbf{Pruning.}
+  Only the single anchor $\tau^{(1)}$ survives; $\cA=\{(1,\tau^{(1)})\}$.
+
+  \medskip
+  \textbf{ILP recovery.}
+  $\bA\in\{0,1\}^{5\times 1}$ is all-ones.
+  The active set $\cA_{\mathrm{active}}=\cA$; the greedy warm-start assigns
+  $\xi_{1,\tau^{(1)}}=1$ immediately.  The LP lower bound equals the
+  incumbent; integrality gap is zero (Corollary~\ref{cor:gap}) and
+  $\HiGHS$ is not invoked.
+
+  \medskip
+  \textbf{Merge step.}
+  The tiling already consists of a single tile.  The merge algorithm's
+  adjacency graph has one node and no edges; no merge is possible or needed.
+  The final tiling is $\cT_{\mathrm{merge}}=\cT^*$ with $K_{\mathrm{merge}}=1$.
+\end{example}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=1\textwidth]{fig4.png}
+    \caption{Candidate Selection and Pruning of a Single Voxel Column}
+    \label{fig:single_voxel}
+\end{figure}
+
+\clearpage
+%----------------------------------------------------------------------
+\begin{example}[Effect of neighbourhood parameters $(S, N_z)$ on tiling granularity]
+  \label{ex:snz}
+  We fix a \emph{dumbbell target}: two hex columns of height~3, each
+  with $7$ voxels (one central + six surrounding, a full $S=1$ disc), connected
+  by a single bridging voxel at the mid-height, giving $|\cI|=15$.  The library
+  $\cL_b$ consists of all connected sub-structures satisfying the bond
+  constraints; the adjoint is run for five OC iterations with
+  $p$-continuation to $p=2.5$.
+
+  \medskip
+  \textbf{Setting A: $S=1$, $N_z=5$ (reference).}
+  With a lateral half-extent of one hex step and up to five vertical layers, the
+  neighbourhood $\Delta$ contains $|\Delta|=35$ positions.  Each hex-disc of
+  seven voxels fits within a single $\Delta$-ball, so the ILP recovers a
+  \emph{two-tile tiling}: one tile covers the left disc (7 voxels, $n_z=3$),
+  one covers the right disc (7 voxels, $n_z=3$), and the bridging voxel is
+  absorbed into the left tile during the merge step
+  (Algorithm~\ref{alg:merge}), yielding $K_{\mathrm{merge}}=2$.
+
+  \medskip
+  \textbf{Setting B: $S=1$, $N_z=3$ (reduced vertical range).}
+  Reducing $N_z$ from 5 to 3 restricts each tile to at most three consecutive
+  $z$-layers.  The same two hex discs are still each coverable by a single
+  tile (height 3 $\le$ $N_z=3$), so the two-tile structure is preserved.
+  The bridging voxel, however, spans a different $z$-range from its two
+  candidate merge partners; whether it can be absorbed depends on the exact
+  $z$-offset.  In the present geometry the bridging voxel lies at $z=1$ and
+  its nearest neighbour tile spans $z\in\{0,1,2\}$, so the merge remains
+  feasible and $K_{\mathrm{merge}}=2$ again.
+
+  \medskip
+  \textbf{Setting C: $S=1$, $N_z=1$ (single-layer tiles).}
+  When $N_z=1$ each tile covers at most one $z$-layer.  The three-layer discs
+  can no longer be collapsed into a single tile; each layer requires a
+  separate tile, and the ILP returns $K^*=6$ (three layers $\times$ two
+  discs) plus one singleton for the bridge, totalling~7 tiles.  The merge
+  algorithm consolidates lateral neighbours within the same layer but cannot
+  cross $z$-boundaries, resulting in $K_{\mathrm{merge}}=7$.
+
+  \medskip
+  \textbf{Summary.}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{ccccc}
+    \toprule
+    Setting & $S$ & $N_z$ & $K^*$ (post-ILP) & $K_{\mathrm{merge}}$ \\
+    \midrule
+    A & 1 & 5 & 3 & 2 \\
+    B & 1 & 3 & 3 & 2 \\
+    C & 1 & 1 & 7 & 7 \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  Decreasing $N_z$ increases tile count roughly proportionally to the ratio
+  $N_z^{\mathrm{ref}}/N_z^{\mathrm{new}}$, while decreasing $S$ would fragment
+  tiles in the lateral plane.  The trade-off is between fabrication granularity
+  (fewer, larger tiles preferred) and bond complexity (larger tiles require more
+  distinct sticky-end species).
+\end{example}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.6\textwidth]{fig5.png}
+    \caption{Dumbbell target: tiling comparison for $(S=1,N_z=5)$ and
+             $(S=1,N_z=3)$.  Left disc (Setting~A/B): a single tile spanning all
+             three layers; right: the effect of restricting $N_z=3$ on the
+             bridging voxel merge.}
+    \label{fig:dumbbell}
+\end{figure}
+
+\clearpage
+%----------------------------------------------------------------------
+\begin{example}[Cup structure -- tile decomposition and post-merge]
+  \label{ex:cup}
+
+  \subsection*{Geometry}
+
+  The \emph{cup} target $\cI$ consists of $N=43$ voxels arranged across three
+  $z$-layers:
+  \begin{itemize}
+    \item \textbf{Layer $z=0$ (base, 19 voxels):} a solid inner floor of
+      seven molecules ($M_{37}$--$M_{43}$, a complete $S=1$ hex disc centred at
+      $M_{40}$) plus a surrounding outer ring of twelve molecules
+      ($M_1, M_4, M_7, M_{10}, M_{13}, M_{16}, M_{19}, M_{22}, M_{25}, M_{28},
+       M_{31}, M_{34}$).
+    \item \textbf{Layers $z=1$ and $z=2$ (walls, 12 voxels each):} the outer
+      ring rises two further layers; the inner floor does not.
+  \end{itemize}
+  The resulting shape is a hollow hexagonal prism open at the top: solid base,
+  ring walls.  Boundary conditions: clamped at $z=0$, uniform vertical load at
+  $z=2$.
+
+  \subsection*{Bond connectivity}
+
+  Each molecule $M_i$ participates in the bond network specified in
+  \texttt{cup\_small.json}.  Six lateral directions $(\mathrm{S1}$--$\mathrm{S6})$
+  encode planar hex-neighbour bonds; vertical directions $\mathrm{ZU}$
+  (upward) and $\mathrm{ZD}$ (downward) encode inter-layer bonds.  The inner
+  floor molecules ($M_{37}$--$M_{43}$) carry only lateral bonds;
+  wall molecules carry both lateral and vertical bonds, forming the ring.
+  A representative connectivity excerpt:
+  \begin{center}
+  \small
+  \renewcommand{\arraystretch}{1.1}
+  \begin{tabular}{lll}
+    \toprule
+    Molecule & Vertical bonds & Key lateral bonds \\
+    \midrule
+    $M_{40}$ (floor centre)  & none         & $\mathrm{S1}\to M_{42}$, $\mathrm{S2}\to M_{43}$,
+                                               $\mathrm{S3}\to M_{39}$, $\mathrm{S4}\to M_{38}$,
+                                               $\mathrm{S5}\to M_{37}$, $\mathrm{S6}\to M_{41}$ \\
+    $M_1$ (wall base)        & $\mathrm{ZU}\to M_2$ & $\mathrm{S6}\to M_4$, $\mathrm{S2}\to M_{22}$ \\
+    $M_2$ (wall mid)         & $\mathrm{ZD}\to M_1$, $\mathrm{ZU}\to M_3$ & $\mathrm{S6}\to M_5$, $\mathrm{S2}\to M_{23}$ \\
+    $M_3$ (wall top)         & $\mathrm{ZD}\to M_2$ & $\mathrm{S6}\to M_6$, $\mathrm{S2}\to M_{24}$ \\
+    $M_{10}$ (wall base)     & none (in \texttt{cup\_small.json}) & $\mathrm{S1}\to M_{13}$, $\mathrm{S2}\to M_{41}$, $\mathrm{S3}\to M_{37}$, $\mathrm{S4}\to M_7$ \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  The full bond map is provided in \texttt{cup\_small.json}; all $43\times8$
+  directional entries follow the same \texttt{STD} bond family
+  (attractive: 5, neutral: 3, repulsive: 0, $z$-bonds: 6).
+
+  \subsection*{ILP tile decomposition (pre-merge)}
+
+  Running the full algorithm (Section~\ref{sec:algorithm}) with $S=1$, $N_z=5$,
+  $\lambda=0.1$, and five OC iterations yields the following 13-tile partition:
+
+  \begin{center}
+  \small
+  \renewcommand{\arraystretch}{1.1}
+  \begin{tabular}{clcc}
+    \toprule
+    Tile & Molecules & Size & $z$-layers spanned \\
+    \midrule
+    1  & $M_1, M_2, M_4, M_5$                          & 4 & 0--1 \\
+    2  & $M_3, M_6, M_7$                               & 3 & 0,2  \\
+    3  & $M_{11}, M_{12}, M_{16}$                      & 3 & 0--2 \\
+    4  & $M_8, M_9, M_{13}$                            & 3 & 0--2 \\
+    5  & $M_{14}, M_{17}, M_{18}$                      & 3 & 1--2 \\
+    6  & $M_{15}, M_{19}$                              & 2 & 0,2  \\
+    7  & $M_{28}, M_{30}, M_{31}, M_{40}, M_{42}, M_{43}$ & 6 & 0--2 \\
+    8  & $M_{20}, M_{21}, M_{23}, M_{32}, M_{33}, M_{35}$ & 6 & 1--2 \\
+    9  & $M_{25}, M_{27}, M_{29}$                      & 3 & 0--2 \\
+    10 & $M_{22}, M_{24}, M_{26}$                      & 3 & 0--2 \\
+    11 & $M_{34}, M_{36}, M_{38}$                      & 3 & 0,2  \\
+    12 & $M_{37}, M_{39}, M_{41}$                      & 3 & 0    \\
+    13 & $M_{10}$                                      & 1 & 0 \quad\textit{(singleton)} \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+
+  The integrality gap is zero and $\HiGHS$ is not invoked beyond the greedy
+  warm-start.  Tile~13, covering only $M_{10}$, is a unit fallback singleton:
+  it appears because $M_{10}$, located in the outer ring at $z=0$, has four
+  lateral neighbours ($M_7$, $M_{13}$, $M_{37}$, $M_{41}$) that all belong
+  to already-committed tiles with no remaining capacity under $S=1$, $N_z=5$.
+
+  \subsection*{Post-processing merge}
+
+  The merge algorithm (Algorithm~\ref{alg:merge}) identifies Tile~13 as the
+  unique singleton.  Its adjacency graph neighbours are Tiles~2 ($M_7$),
+  4~($M_{13}$), and 12 ($M_{37}$, $M_{41}$).  Merge feasibility
+  (Definition~\ref{def:merge_feasible}) is tested for each candidate:
+
+  \begin{itemize}
+    \item \textbf{Merge with Tile~4 $\{M_8(z=1), M_9(z=2), M_{13}(z=0)\}$:}
+      the combined support $\{M_8, M_9, M_{10}, M_{13}\}$ spans $z\in\{0,1,2\}$
+      ($\Delta z=2 < N_z-1=4$) and $M_{10}$--$M_{13}$ are adjacent at $z=0$
+      with $M_{10}$ within $S=1$ of the tile anchor.
+      \emph{Feasible.}  Gain = $1 + \gamma_{\mathrm{unit}} = 6$.
+    \item \textbf{Merge with Tile~12 $\{M_{37}, M_{39}, M_{41}\}$:}
+      $M_{10}$ is in the outer ring while $M_{37}$--$M_{41}$ are inner-floor
+      positions; the lateral span from $M_{10}$ to $M_{39}$ exceeds $S=1$.
+      \emph{Infeasible.}
+    \item \textbf{Merge with Tile~2 $\{M_3(z=2), M_6(z=2), M_7(z=0)\}$:}
+      adding $M_{10}$ (adjacent to $M_7$ at $z=0$) keeps $\Delta z=2$;
+      lateral feasibility holds as $M_{10}$ and $M_7$ are one step apart.
+      \emph{Feasible.}  Gain = $1 + \gamma_{\mathrm{unit}} = 6$ (tie).
+  \end{itemize}
+
+  The algorithm selects the first feasible merge (Tile~4, by index order on
+  ties) and absorbs $M_{10}$ into Tile~4, yielding the merged tile
+  $\{M_8, M_9, M_{10}, M_{13}\}$.  The final merged tiling
+  $\cT_{\mathrm{merge}}$ has $K_{\mathrm{merge}} = 12$ tiles.
+
+  \medskip
+  \textbf{Compliance and assembly-step count.}
+  The compliance changes negligibly after the merge ($<0.3\%$ relative),
+  confirming that $M_{10}$ participates in a low-stress region of the base.
+  The assembly-step count is reduced from 13 to 12, a $7.7\%$ improvement.
+
+  \medskip
+  \textbf{Scaling.}
+  The full pipeline (preprocessing + OC iterations + ILP + merge) completes
+  in under $0.5\,\mathrm{s}$ on a standard workstation, with the ILP stage
+  bypassed due to zero integrality gap.
+\end{example}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=1\textwidth]{fig6.png}
+    \caption{Cup breakdown and tiling logic.  Left: the 43-voxel cup target
+             with three $z$-layers and the inner solid floor ($M_{37}$--$M_{43}$).
+             Centre: the 13-tile ILP partition (Tile~13, singleton $M_{10}$, shown
+             in red).  Right: the 12-tile merged tiling after absorbing $M_{10}$
+             into Tile~4.}
+    \label{fig:cup}
+\end{figure}
+\clearpage
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Algorithm Implementation}
+\label{sec:implementation}
+
+\subsection{Reference implementation}
+
+A complete open-source reference implementation of the algorithm described in
+this paper is available at:
+
+\begin{center}
+  \texttt{\url{https://github.com/PLACEHOLDER/hex-tile-adjoint-ilp}}
+  \quad \textbf{[GitHub link to be inserted upon acceptance]}
+\end{center}
+
+The repository includes all modules described below, unit tests, and the
+data files for the three worked examples in Section~\ref{sec:examples}.
+
+\subsection{Software structure}
+
+The implementation is organized into the following modules, written in Python~3
+with optional C extensions for the FE assembly:
+
+\begin{description}[labelwidth=4.5cm, leftmargin=5cm, style=nextline]
+  \item[\texttt{lattice.py}]
+    Cube axial coordinate system, voxel lattice, adjacency queries, and
+    target-shape I/O.  Reads/writes the JSON bond-map format used by
+    \texttt{cup\_small.json} and the per-tile files.
+  \item[\texttt{library.py}]
+    Sub-structure library construction, feasibility filtering, and the
+    shape-specific admissible pair enumeration (Definition~\ref{def:shape_library}).
+    Supports dynamic extension of $\cL_b$ during the merge pass.
+  \item[\texttt{fem.py}]
+    Hexagonal-prism finite element assembly, SIMP material interpolation
+    (Definition~\ref{def:simp}), and sparse direct solver interface
+    (via \texttt{scipy.sparse.linalg}).
+  \item[\texttt{adjoint.py}]
+    Forward solve, adjoint computation (Proposition~\ref{prop:adjoint}),
+    and voxel/sub-structure sensitivity assembly
+    (Definitions~\ref{def:sensitivity}--\ref{def:agg}).
+  \item[\texttt{optimizer.py}]
+    OC and MMA update rules, $p$-continuation schedule, and convergence
+    monitoring.
+  \item[\texttt{ilp.py}]
+    Exact cover matrix construction (Definition~\ref{def:cover_matrix}),
+    variable fixing (Definition~\ref{def:active}), greedy warm-start
+    (Definition~\ref{def:greedy}), and the $\HiGHS$ interface via
+    \texttt{highspy}.
+  \item[\texttt{merge.py}]
+    Post-processing tile merge: adjacency graph construction, feasibility
+    checking (Definition~\ref{def:merge_feasible}), gain computation
+    (\eqref{eq:merge_gain}), and greedy merge loop
+    (Algorithm~\ref{alg:merge}).
+  \item[\texttt{io/bond\_map.py}]
+    Serialization and deserialization of the JSON bond-map format.
+    Reads the \texttt{cup\_small.json} and per-tile JSON files output by the
+    assembly pipeline; writes the merged tiling for downstream fabrication
+    or simulation tools.
+\end{description}
+
+\subsection{JSON bond-map format}
+
+The bond-map JSON format encodes the connectivity of a tiled structure in
+a form directly usable by downstream assembly simulation tools (e.g., DNA
+origami sequence design pipelines).  Each molecule is listed as a key; its
+value is a dictionary mapping directional labels to neighbour identifiers
+and bond-family parameters.  Directional labels follow the cube axial
+convention: \texttt{S1}--\texttt{S6} for the six planar hex directions and
+\texttt{ZU}/\texttt{ZD} for vertical bonds.
+
+\medskip
+A representative entry from \texttt{cup\_small.json}:
+
+\begin{verbatim}
+"M40": {
+  "S1": ["M42", "STD"],  "S2": ["M43", "STD"],
+  "S3": ["M39", "STD"],  "S4": ["M38", "STD"],
+  "S5": ["M37", "STD"],  "S6": ["M41", "STD"]
+}
+\end{verbatim}
+
+\noindent
+This indicates that molecule $M_{40}$---the centre of the inner floor
+hex disc at $z=0$---has six lateral bond partners and no vertical bonds.
+The bond family \texttt{STD} specifies the energy parameters shared by
+all standard bonds in the structure:
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{lll}
+  \toprule
+  Parameter & Value & Meaning \\
+  \midrule
+  \texttt{bonds\_attractive}  & 5     & attractive sticky ends per bond face \\
+  \texttt{bonds\_neutral}     & 3     & neutral (spacer) ends per bond face \\
+  \texttt{bonds\_repulsive}   & 0     & repulsive ends per bond face \\
+  \texttt{max\_xy\_overlap}   & 0.2   & maximum allowed lateral overlap fraction \\
+  \texttt{xy\_trials}         & 10    & MC trial moves per lateral bond attempt \\
+  \texttt{z\_bonds}           & 6     & total vertical bonds per column pair \\
+  \texttt{max\_z\_overlap}    & 0.0   & maximum allowed vertical overlap fraction \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+The per-tile JSON files (\texttt{cup\_small\_tile\_1.json} through
+\texttt{cup\_small\_tile\_13.json}) use the same format, restricting the
+bond map to the molecules belonging to each tile.  This separation allows
+each tile to be independently validated and simulated before full-structure
+assembly.  Module \texttt{io/bond\_map.py} provides \texttt{read\_bond\_map}
+and \texttt{write\_bond\_map} functions that convert between this JSON
+representation and the internal \texttt{Tile} dataclass used throughout the
+pipeline.
+
+\subsection{Dependencies}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{lll}
+  \toprule
+  Package & Version & Purpose \\
+  \midrule
+  \texttt{numpy}        & $\ge$1.24  & array operations \\
+  \texttt{scipy}        & $\ge$1.11  & sparse FE solver \\
+  \texttt{highspy}      & $\ge$1.7   & HiGHS ILP solver Python bindings \\
+  \texttt{networkx}     & $\ge$3.1   & adjacency graph (merge pass) \\
+  \texttt{pyvista}      & optional   & 3D visualization of tilings \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+All dependencies are available on PyPI.  The ILP stage requires
+\texttt{highspy}; the FE stage can optionally use a compiled sparse
+assembler (\texttt{hex\_fem\_ext}) distributed with the repository for
+$\approx$10$\times$ speedup on large instances.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section*{Notation Summary}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{lp{9.5cm}}
+  \toprule
+  Symbol & Meaning \\
+  \midrule
+  $(q,r,z)$              & Cube axial voxel index; $s=-q-r$
+                           \cite{Redblobgames2013}\\
+  $\cI\subset\Z^3$       & Index set of the target shape \\
+  $N:=|\cI|$             & Number of target voxels \\
+  $\Delta$               & Admissible local lattice, $|\Delta|=35$ \\
+  $b:\Delta\to\{0,1\}$   & Binary sub-structure \\
+  $\cL_b$                & Sub-structure library, $|\cL_b|=M$ \\
+  $\tau=(\bm\tau_0,g)$   & Placement: translation + symmetry element \\
+  $\cP(b^{(j)})$         & Feasible placements for $b^{(j)}$ \\
+  $\cA$                  & Global admissible pair set \\
+  $\cA_\mathrm{active}$  & Post-threshold active set
+                           (Definition~\ref{def:active})\\
+  $\cT$                  & Partition tiling of $\cI$ \\
+  $\cT_{\mathrm{merge}}$ & Post-merge partition tiling
+                           (Algorithm~\ref{alg:merge}) \\
+  $K(\bxi)$              & Assembly-step count $=|\cT(\bxi)|$ \\
+  $K_{\mathrm{merge}}$   & Merged tile count $\le K^*$ \\
+  $\lambda$              & Sparsity weight \\
+  $\xi_{j,\tau}$         & Tile-activation variable (binary or relaxed) \\
+  $\hat\rho_\bx$         & Relaxed material density \\
+  $E(\rho)$              & SIMP Young's modulus \cite{BendsoeSigmund1999} \\
+  $\bK,\bu,\bff,\blam$   & Stiffness, displacement, load, adjoint \\
+  $J$                    & Mean compliance \cite{BendsoeSigmund2003} \\
+  $\alpha_\bx$           & Voxel sensitivity $-dJ/d\rho_\bx\ge 0$ \\
+  $\Phi(b^{(j)},\tau)$   & Aggregated sub-structure sensitivity \\
+  $\cF$                  & Feasible polytope for relaxed $\bxi$ \\
+  \midrule
+  $\bA\in\{0,1\}^{N\times|\cA|}$ & Exact cover matrix \\
+  $\bc\in\R^{|\cA|}$     & Composite ILP cost:
+                           $c_{j,\tau}=\lambda\,c(j,\tau)-\Phi_{j,\tau}$ \\
+  $c(j,\tau)$            & Tile cost (1 multi-voxel;
+                           $\gamma_\mathrm{unit}$ fallback) \\
+  $z_{\mathrm{LP}}^*$    & LP relaxation lower bound \\
+  $z_{\mathrm{ILP}}^*$   & Optimal ILP objective value \\
+  $z_{\mathrm{inc}}$     & B\&B incumbent (upper bound) \\
+  $\bxi_{\mathrm{greedy}}$ & Greedy warm-start solution
+                           (Definition~\ref{def:greedy}) \\
+  $\varepsilon_\xi$      & Variable-fixing threshold (default $10^{-4}$) \\
+  $\cS_{k\ell}$          & Combined support of merged tiles $k$ and $\ell$ \\
+  $\mathrm{gain}(k,\ell)$& Merge priority score (\eqref{eq:merge_gain}) \\
+  $\mu$                  & Sensitivity imbalance weight in merge gain \\
+  $\HiGHS$               & Open-source ILP solver \cite{HuangfuHall2018} \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\bigskip
+\begin{thebibliography}{99}
+\small
+
+\bibitem{BendsoeKikuchi1988}
+M.\,P.\ Bends{\o}e and N.\ Kikuchi,
+``Generating optimal topologies in structural design using a homogenization method,''
+\emph{Comput.\ Methods Appl.\ Mech.\ Engrg.}, vol.~71, pp.~197--224, 1988.
+
+\bibitem{Bendsoe1989}
+M.\,P.\ Bends{\o}e,
+``Optimal shape design as a material distribution problem,''
+\emph{Struct.\ Optim.}, vol.~1, pp.~193--202, 1989.
+
+\bibitem{BendsoeSigmund1999}
+M.\,P.\ Bends{\o}e and O.\ Sigmund,
+``Material interpolation schemes in topology optimization,''
+\emph{Arch.\ Appl.\ Mech.}, vol.~69, pp.~635--654, 1999.
+
+\bibitem{BendsoeSigmund2003}
+M.\,P.\ Bends{\o}e and O.\ Sigmund,
+\emph{Topology Optimization: Theory, Methods and Applications}.
+Springer, 2003.
+
+\bibitem{Sigmund2001}
+O.\ Sigmund,
+``A 99 line topology optimization code written in MATLAB,''
+\emph{Struct.\ Multidisc.\ Optim.}, vol.~21, pp.~120--127, 2001.
+
+\bibitem{Andreassen2011}
+E.\ Andreassen et al.,
+``Efficient topology optimization in MATLAB using 88 lines of code,''
+\emph{Struct.\ Multidisc.\ Optim.}, vol.~43, pp.~1--16, 2011.
+
+\bibitem{SigmundMaute2013}
+O.\ Sigmund and K.\ Maute,
+``Topology optimization approaches,''
+\emph{Struct.\ Multidisc.\ Optim.}, vol.~48, pp.~1031--1055, 2013.
+
+\bibitem{Rozvany2009}
+G.\,I.\,N.\ Rozvany,
+``A critical review of established methods of structural topology optimization,''
+\emph{Struct.\ Multidisc.\ Optim.}, vol.~37, pp.~217--237, 2009.
+
+\bibitem{SigmundPetersson1998}
+O.\ Sigmund and J.\ Petersson,
+``Numerical instabilities in topology optimization,''
+\emph{Struct.\ Optim.}, vol.~16, pp.~68--75, 1998.
+
+\bibitem{Svanberg1987}
+K.\ Svanberg,
+``The method of moving asymptotes,''
+\emph{Int.\ J.\ Numer.\ Methods Engng.}, vol.~24, pp.~359--373, 1987.
+
+\bibitem{ZhouRozvany1991}
+M.\ Zhou and G.\,I.\,N.\ Rozvany,
+``The COC algorithm, part II,''
+\emph{Comput.\ Methods Appl.\ Mech.\ Engrg.}, vol.~89, pp.~309--336, 1991.
+
+\bibitem{Pironneau1974}
+O.\ Pironneau,
+``On optimum design in fluid mechanics,''
+\emph{J.\ Fluid Mech.}, vol.~64, pp.~97--110, 1974.
+
+\bibitem{Jameson1988}
+A.\ Jameson,
+``Aerodynamic design via control theory,''
+\emph{J.\ Sci.\ Comput.}, vol.~3, pp.~233--260, 1988.
+
+\bibitem{GilesPierce2000}
+M.\,B.\ Giles and N.\,A.\ Pierce,
+``An introduction to the adjoint approach to design,''
+\emph{Flow Turbul.\ Combust.}, vol.~65, pp.~393--415, 2000.
+
+\bibitem{Guest2004}
+J.\,K.\ Guest, J.\,H.\ Pr\'evost, and T.\ Belytschko,
+``Achieving minimum length scale in topology optimization,''
+\emph{Int.\ J.\ Numer.\ Methods Engng.}, vol.~61, pp.~238--254, 2004.
+
+\bibitem{Lazarov2016}
+B.\,S.\ Lazarov, F.\ Wang, and O.\ Sigmund,
+``Length scale and manufacturability in density-based topology optimization,''
+\emph{Arch.\ Appl.\ Mech.}, vol.~86, pp.~189--218, 2016.
+
+\bibitem{Rodrigues2002}
+H.\ Rodrigues, J.\,M.\ Guedes, and M.\,P.\ Bends{\o}e,
+``Hierarchical optimization of material and structure,''
+\emph{Struct.\ Multidisc.\ Optim.}, vol.~24, pp.~1--10, 2002.
+
+\bibitem{Xia2014}
+L.\ Xia and P.\ Breitkopf,
+``Concurrent topology optimization design of material and structure,''
+\emph{Comput.\ Methods Appl.\ Mech.\ Engrg.}, vol.~278, pp.~524--542, 2014.
+
+\bibitem{GroenSigmund2018}
+J.\,P.\ Groen and O.\ Sigmund,
+``Homogenization-based topology optimization for high-resolution
+  manufacturable microstructures,''
+\emph{Int.\ J.\ Numer.\ Methods Engng.}, vol.~113, pp.~1148--1163, 2018.
+
+\bibitem{Wang2017}
+Y.\ Wang, H.\ Xu, and D.\ Pasini,
+``Multiscale isogeometric topology optimization for lattice materials,''
+\emph{Comput.\ Methods Appl.\ Mech.\ Engrg.}, vol.~316, pp.~568--585, 2017.
+
+\bibitem{Wang2017multiscale}
+Y.\ Wang, F.\ Chen, and M.\,Y.\ Wang,
+``Concurrent design with connectable graded microstructures,''
+\emph{Comput.\ Methods Appl.\ Mech.\ Engrg.}, vol.~317, pp.~84--101, 2017.
+
+\bibitem{AlKetan2019}
+O.\ Al-Ketan and R.\,K.\ Abu~Al-Rub,
+``Multifunctional mechanical metamaterials based on triply periodic minimal
+  surface lattices,''
+\emph{Adv.\ Eng.\ Mater.}, vol.~21, p.~1900524, 2019.
+
+\bibitem{Maskery2018}
+I.\ Maskery et al.,
+``Effective design and simulation of surface-based lattice structures,''
+\emph{Mater.\ Des.}, vol.~155, pp.~220--232, 2018.
+
+\bibitem{Karp1972}
+R.\,M.\ Karp,
+``Reducibility among combinatorial problems,''
+in \emph{Complexity of Computer Computations}, Plenum Press, 1972,
+pp.~85--103.
+
+\bibitem{Knuth2000}
+D.\,E.\ Knuth,
+``Dancing links,''
+in \emph{Millennial Perspectives in Computer Science}, Palgrave, 2000,
+pp.~187--214.
+
+\bibitem{HuangfuHall2018}
+Q.\ Huangfu and J.\,A.\,J.\ Hall,
+``Parallelizing the dual revised simplex method,''
+\emph{Math.\ Program.\ Comput.}, vol.~10, pp.~119--142, 2018.
+(The $\HiGHS$ solver: \url{https://highs.dev}.)
+
+\bibitem{NemhauserWolsey1988}
+G.\,L.\ Nemhauser and L.\,A.\ Wolsey,
+\emph{Integer and Combinatorial Optimization}.
+Wiley, 1988.
+
+\bibitem{ZienkiewiczTaylor2000}
+O.\,C.\ Zienkiewicz and R.\,L.\ Taylor,
+\emph{The Finite Element Method}, 5th ed.
+Butterworth-Heinemann, 2000.
+
+\bibitem{Redblobgames2013}
+A.\ Patel,
+``Hexagonal grids,'' \emph{Red Blob Games} [online], 2013.
+\url{https://www.redblobgames.com/grids/hexagons/}
+
+\end{thebibliography}
+
+\end{document}
