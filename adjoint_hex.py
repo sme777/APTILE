@@ -869,6 +869,110 @@ def save_tile_files(
     return paths
 
 
+def _build_voxel_to_monomer(data: dict) -> Dict[Voxel, str]:
+    """
+    BFS traversal of the input connectivity JSON, mirroring
+    ``HexShape.from_connectivity``, to build a voxel→monomer-ID map.
+
+    The root monomer (first key) is placed at (q=0, r=0, z=0); each
+    neighbour listed in a DIRS slot is placed at the corresponding offset.
+    This matches exactly how the ILP/merge pipeline assigns voxel coordinates,
+    so the returned map can be used to translate voxels back to the original
+    monomer IDs.
+    """
+    root   = next(iter(data))
+    coords: Dict[str, Voxel] = {root: (0, 0, 0)}
+    queue  = [root]
+    while queue:
+        nd = queue.pop(0)
+        q, r, z = coords[nd]
+        for direction, payload in data[nd].items():
+            if direction not in DIRS:
+                continue          # skip "color" and other non-direction keys
+            nb = payload[0]
+            if nb not in coords and nb in data:
+                dq, dr, dz  = DIRS[direction]
+                coords[nb]  = (q + dq, r + dr, z + dz)
+                queue.append(nb)
+    return {v: k for k, v in coords.items()}
+
+
+def save_colored_master_file(
+        active:        List[Pair],
+        lib:           List["Sub"],
+        shape:         "HexShape",
+        original_data: dict,
+        shape_name:    str,
+        output_dir:    str,
+) -> str:
+    """
+    Write a colored master JSON based on the original connectivity data,
+    adding a ``"color"`` hex field to each monomer whose tile group is known.
+
+    Colors are assigned directly from the post-ILP / post-merge ``active``
+    tile list (each entry is a ``(library_index, anchor_voxel)`` pair).
+    The voxels of each tile are translated back to the original monomer IDs
+    via a BFS traversal of ``original_data`` that mirrors
+    ``HexShape.from_connectivity``.
+
+    All monomers that belong to the same tile receive the same color.
+    Monomers that do not appear in any tile are written without a color field.
+
+    Parameters
+    ----------
+    active        : post-merge active tile list — ``List[Pair]`` where
+                    ``Pair = (library_index, anchor_voxel)``.
+    lib           : shape library (``List[Sub]``), indexed by ``library_index``.
+    shape         : ``HexShape`` of the target structure.
+    original_data : flat monomer connectivity dict (the input JSON),
+                    keyed by monomer ID.
+    shape_name    : path or stem used to derive the output file name.
+    output_dir    : directory in which to write the output file.
+
+    Returns
+    -------
+    Absolute path of the written file  (<stem>_colored.json).
+    """
+    import colorsys
+
+    # ── Build voxel → original-monomer-ID map (BFS, matching HexShape.from_connectivity) ──
+    voxel_to_monomer = _build_voxel_to_monomer(original_data)
+
+    # ── Map each original monomer ID to its tile index ────────────────────────
+    monomer_to_tile: Dict[str, int] = {}
+    for tile_idx, (j_idx, (aq, ar, az)) in enumerate(active):
+        for lq, lr, lz in lib[j_idx].support:
+            gv = (aq + lq, ar + lr, az + lz)
+            if gv in shape:
+                monomer_id = voxel_to_monomer.get(gv)
+                if monomer_id is not None:
+                    monomer_to_tile[monomer_id] = tile_idx
+
+    # ── Generate perceptually distinct colors (evenly spaced HSV hues) ───────
+    n_tiles = len(active)
+    palette: List[str] = []
+    for i in range(n_tiles):
+        h = i / max(n_tiles, 1)
+        r, g, b = colorsys.hsv_to_rgb(h, 0.70, 0.90)
+        palette.append(f"#{int(r * 255):02x}{int(g * 255):02x}{int(b * 255):02x}")
+
+    # ── Clone original data and inject color ──────────────────────────────────
+    colored: dict = {}
+    for monomer, sides in original_data.items():
+        entry = dict(sides)
+        tile_idx = monomer_to_tile.get(monomer)
+        if tile_idx is not None:
+            entry["color"] = palette[tile_idx]
+        colored[monomer] = entry
+
+    os.makedirs(output_dir, exist_ok=True)
+    stem     = os.path.splitext(os.path.basename(shape_name))[0]
+    out_path = os.path.join(output_dir, f"{stem}_colored.json")
+    with open(out_path, "w") as fh:
+        json.dump(colored, fh, indent=2)
+    return out_path
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # § 10  Built-in example shapes
 # ─────────────────────────────────────────────────────────────────────────────

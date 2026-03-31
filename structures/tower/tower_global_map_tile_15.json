@@ -1,0 +1,67 @@
+{
+    "tile_15": {
+        "building_blocks": null,
+        "ignore_generation": false,
+        "repulsive_type": "X",
+        "bond_families": {
+            "STD": {
+                "bonds_attractive": 5,
+                "bonds_neutral": 3,
+                "bonds_repulsive": 0,
+                "min_xy_fe": 0,
+                "max_xy_fe": 200,
+                "max_xy_overlap": 0.2,
+                "xy_trials": 10,
+                "z_bonds": 6,
+                "min_z_fe": 0,
+                "max_z_fe": 200,
+                "max_z_overlap": 0.0,
+                "z_trials": 1
+            }
+        },
+        "bond_map": {
+            "M38": {
+                "S1": [
+                    "M41",
+                    "STD"
+                ],
+                "S5": [
+                    "M36",
+                    "STD"
+                ],
+                "S6": [
+                    "M39",
+                    "STD"
+                ]
+            },
+            "M41": {
+                "S4": [
+                    "M38",
+                    "STD"
+                ],
+                "S5": [
+                    "M39",
+                    "STD"
+                ],
+                "S6": [
+                    "M42",
+                    "STD"
+                ]
+            },
+            "M42": {
+                "S3": [
+                    "M41",
+                    "STD"
+                ],
+                "S4": [
+                    "M39",
+                    "STD"
+                ],
+                "S5": [
+                    "M40",
+                    "STD"
+                ]
+            }
+        }
+    }
+}

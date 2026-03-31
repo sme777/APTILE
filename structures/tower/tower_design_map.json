@@ -1,0 +1,280 @@
+{
+  "combined_assembly": {
+    "building_blocks": [
+      [
+        "19xy-CL",
+        1
+      ],
+      [
+        "7xy",
+        2
+      ],
+      [
+        "A26",
+        1
+      ],
+      [
+        "2Z-Paper",
+        2
+      ],
+      [
+        "4Z-Selecta",
+        1
+      ]
+    ],
+    "ignore_generation": false,
+    "repulsive_type": "O",
+    "bond_families": {
+      "interface_bonds": {
+        "bonds_attractive": 0,
+        "bonds_neutral": 8,
+        "bonds_repulsive": 0,
+        "min_xy_fe": 0,
+        "max_xy_fe": 200,
+        "max_xy_overlap": 0,
+        "xy_trials": 200,
+        "z_bonds": 0,
+        "min_z_fe": 0,
+        "max_z_fe": 200,
+        "max_z_overlap": 0,
+        "z_trials": 200
+      }
+    },
+    "bond_map": {
+      "19xy-CL#1-7xy#1": {
+        "19xy-CL#1_M15": {
+          "ZU": [
+            "7xy#1_M7",
+            "interface_bonds"
+          ]
+        },
+        "7xy#1_M7": {
+          "ZD": [
+            "19xy-CL#1_M15",
+            "interface_bonds"
+          ]
+        },
+        "19xy-CL#1_M14": {
+          "ZU": [
+            "7xy#1_M6",
+            "interface_bonds"
+          ]
+        },
+        "7xy#1_M6": {
+          "ZD": [
+            "19xy-CL#1_M14",
+            "interface_bonds"
+          ]
+        },
+        "19xy-CL#1_M9": {
+          "ZU": [
+            "7xy#1_M5",
+            "interface_bonds"
+          ]
+        },
+        "7xy#1_M5": {
+          "ZD": [
+            "19xy-CL#1_M9",
+            "interface_bonds"
+          ]
+        },
+        "19xy-CL#1_M10": {
+          "ZU": [
+            "7xy#1_M4",
+            "interface_bonds"
+          ]
+        },
+        "7xy#1_M4": {
+          "ZD": [
+            "19xy-CL#1_M10",
+            "interface_bonds"
+          ]
+        },
+        "19xy-CL#1_M11": {
+          "ZU": [
+            "7xy#1_M3",
+            "interface_bonds"
+          ]
+        },
+        "7xy#1_M3": {
+          "ZD": [
+            "19xy-CL#1_M11",
+            "interface_bonds"
+          ]
+        },
+        "19xy-CL#1_M6": {
+          "ZU": [
+            "7xy#1_M2",
+            "interface_bonds"
+          ]
+        },
+        "7xy#1_M2": {
+          "ZD": [
+            "19xy-CL#1_M6",
+            "interface_bonds"
+          ]
+        },
+        "19xy-CL#1_M5": {
+          "ZU": [
+            "7xy#1_M1",
+            "interface_bonds"
+          ]
+        },
+        "7xy#1_M1": {
+          "ZD": [
+            "19xy-CL#1_M5",
+            "interface_bonds"
+          ]
+        }
+      },
+      "7xy#1-A26#1": {
+        "7xy#1_M1": {
+          "ZU": [
+            "A26#1_M1",
+            "interface_bonds"
+          ]
+        },
+        "A26#1_M1": {
+          "ZD": [
+            "7xy#1_M1",
+            "interface_bonds"
+          ]
+        },
+        "7xy#1_M4": {
+          "ZU": [
+            "A26#1_M2",
+            "interface_bonds"
+          ]
+        },
+        "A26#1_M2": {
+          "ZD": [
+            "7xy#1_M4",
+            "interface_bonds"
+          ]
+        }
+      },
+      "7xy#1-2Z-Paper#1": {
+        "7xy#1_M7": {
+          "ZU": [
+            "2Z-Paper#1_M1",
+            "interface_bonds"
+          ]
+        },
+        "2Z-Paper#1_M1": {
+          "ZD": [
+            "7xy#1_M7",
+            "interface_bonds"
+          ]
+        }
+      },
+      "7xy#2-2Z-Paper#2": {
+        "7xy#2_M4": {
+          "ZU": [
+            "2Z-Paper#2_M1",
+            "interface_bonds"
+          ]
+        },
+        "2Z-Paper#2_M1": {
+          "ZD": [
+            "7xy#2_M4",
+            "interface_bonds"
+          ]
+        }
+      },
+      "7xy#2-4Z-Selecta#1": {
+        "7xy#2_M4": {
+          "ZD": [
+            "4Z-Selecta#1_M4",
+            "interface_bonds"
+          ]
+        },
+        "4Z-Selecta#1_M4": {
+          "ZU": [
+            "7xy#2_M4",
+            "interface_bonds"
+          ]
+        }
+      },
+      "A26#1-2Z-Paper#1": {
+        "A26#1_M2": {
+          "S2": [
+            "2Z-Paper#1_M1",
+            "interface_bonds"
+          ]
+        },
+        "2Z-Paper#1_M1": {
+          "S5": [
+            "A26#1_M2",
+            "interface_bonds"
+          ]
+        },
+        "A26#1_M3": {
+          "S2": [
+            "2Z-Paper#1_M2",
+            "interface_bonds"
+          ]
+        },
+        "2Z-Paper#1_M2": {
+          "S5": [
+            "A26#1_M3",
+            "interface_bonds"
+          ]
+        }
+      },
+      "A26#1-4Z-Selecta#1": {
+        "A26#1_M3": {
+          "ZU": [
+            "4Z-Selecta#1_M1",
+            "interface_bonds"
+          ]
+        },
+        "4Z-Selecta#1_M1": {
+          "ZD": [
+            "A26#1_M3",
+            "interface_bonds"
+          ]
+        }
+      }
+    }
+  },
+  "19xy-CL": {
+    "building_blocks": null,
+    "prefab_reference": "19xy-CL",
+    "repulsive_type": "X",
+    "ignore_generation": true,
+    "bond_families": {},
+    "bond_map": {}
+  },
+  "7xy": {
+    "building_blocks": null,
+    "prefab_reference": "7xy",
+    "repulsive_type": "X",
+    "ignore_generation": true,
+    "bond_families": {},
+    "bond_map": {}
+  },
+  "A26": {
+    "building_blocks": null,
+    "prefab_reference": "A26",
+    "repulsive_type": "X",
+    "ignore_generation": true,
+    "bond_families": {},
+    "bond_map": {}
+  },
+  "2Z-Paper": {
+    "building_blocks": null,
+    "prefab_reference": "2Z-Paper",
+    "repulsive_type": "X",
+    "ignore_generation": true,
+    "bond_families": {},
+    "bond_map": {}
+  },
+  "4Z-Selecta": {
+    "building_blocks": null,
+    "prefab_reference": "4Z-Selecta",
+    "repulsive_type": "X",
+    "ignore_generation": true,
+    "bond_families": {},
+    "bond_map": {}
+  }
+}

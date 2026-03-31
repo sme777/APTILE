@@ -1,0 +1,165 @@
+{
+    "tile_6": {
+        "building_blocks": null,
+        "ignore_generation": false,
+        "repulsive_type": "X",
+        "bond_families": {
+            "STD": {
+                "bonds_attractive": 5,
+                "bonds_neutral": 3,
+                "bonds_repulsive": 0,
+                "min_xy_fe": 0,
+                "max_xy_fe": 200,
+                "max_xy_overlap": 0.2,
+                "xy_trials": 10,
+                "z_bonds": 6,
+                "min_z_fe": 0,
+                "max_z_fe": 200,
+                "max_z_overlap": 0.0,
+                "z_trials": 1
+            }
+        },
+        "bond_map": {
+            "M15": {
+                "S1": [
+                    "M19",
+                    "STD"
+                ],
+                "S2": [
+                    "M18",
+                    "STD"
+                ],
+                "S3": [
+                    "M14",
+                    "STD"
+                ],
+                "S4": [
+                    "M10",
+                    "STD"
+                ],
+                "S5": [
+                    "M11",
+                    "STD"
+                ],
+                "S6": [
+                    "M16",
+                    "STD"
+                ]
+            },
+            "M19": {
+                "S3": [
+                    "M18",
+                    "STD"
+                ],
+                "S4": [
+                    "M15",
+                    "STD"
+                ],
+                "S5": [
+                    "M16",
+                    "STD"
+                ],
+                "ZU": [
+                    "M31",
+                    "STD"
+                ]
+            },
+            "M28": {
+                "S2": [
+                    "M31",
+                    "STD"
+                ],
+                "S5": [
+                    "M26",
+                    "STD"
+                ],
+                "ZU": [
+                    "M40",
+                    "STD"
+                ],
+                "ZD": [
+                    "M16",
+                    "STD"
+                ]
+            },
+            "M30": {
+                "S3": [
+                    "M29",
+                    "STD"
+                ],
+                "S6": [
+                    "M31",
+                    "STD"
+                ],
+                "ZU": [
+                    "M42",
+                    "STD"
+                ],
+                "ZD": [
+                    "M18",
+                    "STD"
+                ]
+            },
+            "M31": {
+                "S3": [
+                    "M30",
+                    "STD"
+                ],
+                "S5": [
+                    "M28",
+                    "STD"
+                ],
+                "ZU": [
+                    "M43",
+                    "STD"
+                ],
+                "ZD": [
+                    "M19",
+                    "STD"
+                ]
+            },
+            "M40": {
+                "S2": [
+                    "M43",
+                    "STD"
+                ],
+                "S5": [
+                    "M38",
+                    "STD"
+                ],
+                "ZD": [
+                    "M28",
+                    "STD"
+                ]
+            },
+            "M42": {
+                "S3": [
+                    "M41",
+                    "STD"
+                ],
+                "S6": [
+                    "M43",
+                    "STD"
+                ],
+                "ZD": [
+                    "M30",
+                    "STD"
+                ]
+            },
+            "M43": {
+                "S3": [
+                    "M42",
+                    "STD"
+                ],
+                "S5": [
+                    "M40",
+                    "STD"
+                ],
+                "ZD": [
+                    "M31",
+                    "STD"
+                ]
+            }
+        }
+    }
+}

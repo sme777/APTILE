@@ -1,0 +1,83 @@
+{
+    "tile_12": {
+        "building_blocks": null,
+        "ignore_generation": false,
+        "repulsive_type": "X",
+        "bond_families": {
+            "STD": {
+                "bonds_attractive": 5,
+                "bonds_neutral": 3,
+                "bonds_repulsive": 0,
+                "min_xy_fe": 0,
+                "max_xy_fe": 200,
+                "max_xy_overlap": 0.2,
+                "xy_trials": 10,
+                "z_bonds": 6,
+                "min_z_fe": 0,
+                "max_z_fe": 200,
+                "max_z_overlap": 0.0,
+                "z_trials": 1
+            }
+        },
+        "bond_map": {
+            "M29": {
+                "S5": [
+                    "M28",
+                    "STD"
+                ],
+                "ZU": [
+                    "M31",
+                    "STD"
+                ],
+                "ZD": [
+                    "M25",
+                    "STD"
+                ]
+            },
+            "M30": {
+                "S2": [
+                    "M31",
+                    "STD"
+                ],
+                "ZU": [
+                    "M32",
+                    "STD"
+                ],
+                "ZD": [
+                    "M28",
+                    "STD"
+                ]
+            },
+            "M31": {
+                "S5": [
+                    "M30",
+                    "STD"
+                ],
+                "ZD": [
+                    "M29",
+                    "STD"
+                ]
+            },
+            "M32": {
+                "ZU": [
+                    "M33",
+                    "STD"
+                ],
+                "ZD": [
+                    "M30",
+                    "STD"
+                ]
+            },
+            "M33": {
+                "ZU": [
+                    "M34",
+                    "STD"
+                ],
+                "ZD": [
+                    "M32",
+                    "STD"
+                ]
+            }
+        }
+    }
+}

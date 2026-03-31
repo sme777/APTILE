@@ -1,0 +1,97 @@
+{
+    "tile_3": {
+        "building_blocks": null,
+        "ignore_generation": false,
+        "repulsive_type": "X",
+        "bond_families": {
+            "STD": {
+                "bonds_attractive": 5,
+                "bonds_neutral": 3,
+                "bonds_repulsive": 0,
+                "min_xy_fe": 0,
+                "max_xy_fe": 200,
+                "max_xy_overlap": 0.2,
+                "xy_trials": 10,
+                "z_bonds": 6,
+                "min_z_fe": 0,
+                "max_z_fe": 200,
+                "max_z_overlap": 0.0,
+                "z_trials": 1
+            }
+        },
+        "bond_map": {
+            "M37": {
+                "S1": [
+                    "M39",
+                    "STD"
+                ],
+                "S2": [
+                    "M38",
+                    "STD"
+                ],
+                "S3": [
+                    "M36",
+                    "STD"
+                ],
+                "S4": [
+                    "M35",
+                    "STD"
+                ],
+                "ZU": [
+                    "M48",
+                    "STD"
+                ],
+                "ZD": [
+                    "M24",
+                    "STD"
+                ]
+            },
+            "M48": {
+                "S1": [
+                    "M51",
+                    "STD"
+                ],
+                "S2": [
+                    "M50",
+                    "STD"
+                ],
+                "S6": [
+                    "M49",
+                    "STD"
+                ],
+                "ZD": [
+                    "M37",
+                    "STD"
+                ]
+            },
+            "M49": {
+                "S1": [
+                    "M52",
+                    "STD"
+                ],
+                "S2": [
+                    "M51",
+                    "STD"
+                ],
+                "S3": [
+                    "M48",
+                    "STD"
+                ]
+            },
+            "M52": {
+                "S2": [
+                    "M54",
+                    "STD"
+                ],
+                "S3": [
+                    "M51",
+                    "STD"
+                ],
+                "S4": [
+                    "M49",
+                    "STD"
+                ]
+            }
+        }
+    }
+}

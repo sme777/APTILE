@@ -54,6 +54,7 @@ from adjoint_hex import (
     to_connectivity_json,
     tiling_report,
     save_tile_files,
+    save_colored_master_file,
     make_dumbbell, make_tube, make_pillar,
 )
 
@@ -475,17 +476,18 @@ def binary_recovery_ilp(
 # ─────────────────────────────────────────────────────────────────────────────
 
 def run(
-        shape:        HexShape,
-        name:         str,
-        lam:          float = 0.01,
-        n_iter:       int   = 30,
-        S:            int   = 1,
-        Nz:           int   = 6,
-        xi_thresh:    float = 1e-4,
-        unit_penalty: int   = 5,
-        time_limit:   float = 60.0,
-        output_dir:   str   = None,
-        verbose:      bool  = True,
+        shape:         HexShape,
+        name:          str,
+        lam:           float = 0.01,
+        n_iter:        int   = 30,
+        S:             int   = 1,
+        Nz:            int   = 6,
+        xi_thresh:     float = 1e-4,
+        unit_penalty:  int   = 5,
+        time_limit:    float = 60.0,
+        output_dir:    str   = None,
+        original_data: dict  = None,
+        verbose:       bool  = True,
 ) -> dict:
     """
     End-to-end pipeline:
@@ -567,6 +569,11 @@ def run(
         for p in paths:
             print(f"  {p}")
 
+    if output_dir and original_data and conn:
+        colored_path = save_colored_master_file(
+            active, lib, shape, original_data, name, output_dir)
+        print(f"  → Colored: {colored_path}")
+
     return result
 
 
@@ -618,15 +625,16 @@ if __name__ == "__main__":
         shape     = HexShape.from_connectivity(conn_data)
         result    = run(
             shape, args.json,
-            lam          = args.lam,
-            n_iter       = args.n_iter,
-            S            = args.S,
-            Nz           = args.Nz,
-            xi_thresh    = args.xi_thresh,
-            unit_penalty = args.unit_penalty,
-            time_limit   = time_limit,
-            output_dir   = input_dir,
-            verbose      = verbose,
+            lam           = args.lam,
+            n_iter        = args.n_iter,
+            S             = args.S,
+            Nz            = args.Nz,
+            xi_thresh     = args.xi_thresh,
+            unit_penalty  = args.unit_penalty,
+            time_limit    = time_limit,
+            output_dir    = input_dir,
+            original_data = conn_data,
+            verbose       = verbose,
         )
         out_path = "result_custom_ilp.json"
         with open(out_path, "w") as fh:
